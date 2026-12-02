@@ -6,7 +6,7 @@
         android:allowBackup="true"
         android:label="Meu Financeiro Drew"
         android:supportsRtl="true"
-        android:theme="@style/AppTheme"
+        android:theme="@style/AppTheme">
 
         <activity
             android:name="com.drew.financeiro.MainActivity"
