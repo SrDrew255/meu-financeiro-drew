@@ -268,8 +268,42 @@ public class MainActivity extends Activity {
 
         espaco(20);
 
-        // Resumo mensal
-        painel.addView(texto("RESUMO DO MÊS",19,branco));
+        
+espaco(20);
+
+// ASSISTENTE VIRTUAL DREW
+LinearLayout assistenteCard = criarCard();
+assistenteCard.setOrientation(LinearLayout.VERTICAL);
+assistenteCard.setPadding(dp(15),dp(14),dp(15),dp(14));
+assistenteCard.setBackground(
+    formaBorda(Color.rgb(10,42,38),verde,18)
+);
+painel.addView(assistenteCard);
+
+assistenteCard.addView(texto(
+    "✦ ASSISTENTE VIRTUAL DREW",
+    16, verde
+));
+
+espaco(5);
+
+assistenteCard.addView(texto(
+    "Analise seus gastos, veja previsões e receba dicas para cuidar melhor do seu dinheiro.",
+    13, cinza
+));
+
+espaco(10);
+
+Button abrirAssistenteBotao = botaoVisual("ABRIR ASSISTENTE");
+assistenteCard.addView(abrirAssistenteBotao);
+
+abrirAssistenteBotao.setOnClickListener(v -> abrirAssistente());
+
+espaco(20);
+
+// Resumo mensal
+painel.addView(texto("RESUMO DO MÊS",19,branco));
+
         painel.addView(texto(
             "Acompanhe suas movimentações",12,cinza
         ));
