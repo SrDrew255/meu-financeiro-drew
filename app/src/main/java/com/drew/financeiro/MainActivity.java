@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
     int roxo = Color.rgb(119,91,151);
     int laranja = Color.rgb(185,125,58);
 
-    LinearLayout painel, historicoLista;
+    LinearLayout painel, historicoLista, listaCategorias;
     TextView totalDespesasTexto, entradasTexto,
         despesasTexto, saldoTexto, pendentesTexto,
         pagasTexto, rendaTexto, imprevistosTexto;
@@ -296,6 +296,21 @@ public class MainActivity extends Activity {
         adicionarAtalho(atalhos,"▣","Contas",laranja,
             () -> verContas());
 
+        espaco(18);
+
+        painel.addView(texto("SEUS ENVELOPES",17,branco));
+        painel.addView(texto(
+            "Distribuição do que você já gastou por categoria",12,cinza
+        ));
+
+        LinearLayout envelopesCard = criarCard();
+        envelopesCard.setPadding(dp(14),dp(12),dp(14),dp(12));
+        painel.addView(envelopesCard);
+
+        listaCategorias = new LinearLayout(this);
+        listaCategorias.setOrientation(LinearLayout.VERTICAL);
+        envelopesCard.addView(listaCategorias);
+
         espaco(20);
 
         espaco(20);
@@ -534,6 +549,73 @@ public class MainActivity extends Activity {
         scroll.post(() -> scroll.smoothScrollTo(
             0,destino.getTop()
         ));
+    }
+
+    void atualizarCategorias() {
+        if(listaCategorias == null) return;
+        listaCategorias.removeAllViews();
+
+        Cursor c = banco.getReadableDatabase().rawQuery(
+            "SELECT categoria,SUM(valor) FROM movimentacoes " +
+            "WHERE tipo=0 AND data LIKE ? " +
+            "GROUP BY categoria ORDER BY SUM(valor) DESC LIMIT 5",
+            new String[]{mesAtual+"%"}
+        );
+
+        ArrayList<String> nomes = new ArrayList<>();
+        ArrayList<Double> valores = new ArrayList<>();
+        double maior = 0;
+
+        while(c.moveToNext()) {
+            String nome = c.isNull(0) ? "Outros gastos" : c.getString(0);
+            double valor = c.getDouble(1);
+            nomes.add(nome);
+            valores.add(valor);
+            if(valor > maior) maior = valor;
+        }
+        c.close();
+
+        if(nomes.isEmpty()) {
+            listaCategorias.addView(texto(
+                "Seus gastos por categoria aparecerão aqui.",
+                13,cinza
+            ));
+            return;
+        }
+
+        for(int i=0;i<nomes.size();i++) {
+            LinearLayout linha = new LinearLayout(this);
+            linha.setOrientation(LinearLayout.VERTICAL);
+            linha.setPadding(0,dp(5),0,dp(7));
+            listaCategorias.addView(linha);
+
+            LinearLayout topo = new LinearLayout(this);
+            topo.setGravity(Gravity.CENTER_VERTICAL);
+            topo.setOrientation(LinearLayout.HORIZONTAL);
+            linha.addView(topo);
+
+            TextView nome = texto(nomes.get(i),13,branco);
+            topo.addView(nome,new LinearLayout.LayoutParams(0,-2,1));
+            topo.addView(texto(dinheiro(valores.get(i)),12,verde));
+
+            FrameLayout trilho = new FrameLayout(this);
+            trilho.setBackground(forma(card2,8));
+            LinearLayout.LayoutParams trilhoP =
+                new LinearLayout.LayoutParams(-1,dp(7));
+            trilhoP.setMargins(0,dp(5),0,0);
+            linha.addView(trilho,trilhoP);
+
+            View preenchimento = new View(this);
+            preenchimento.setBackground(forma(verde,8));
+            int largura = maior <= 0 ? 0 :
+                (int)(getResources().getDisplayMetrics().widthPixels *
+                valores.get(i) / maior);
+            FrameLayout.LayoutParams barraP =
+                new FrameLayout.LayoutParams(
+                    Math.max(dp(8),largura),-1,Gravity.LEFT
+                );
+            trilho.addView(preenchimento,barraP);
+        }
     }
 
     private void confirmarSaida() {
@@ -1672,6 +1754,7 @@ String responderAssistente(String pergunta) {
         pagasTexto.setText(dinheiro(pagas));
 
         atualizarHistorico();
+        atualizarCategorias();
 
         if(graficoCategorias != null) graficoCategorias.invalidate();
         if(graficoMensal != null) graficoMensal.invalidate();
