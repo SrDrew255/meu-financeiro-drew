@@ -1,4 +1,3 @@
-
 package com.drew.financeiro;
 
 import android.app.Activity;
@@ -46,6 +45,8 @@ public class MainActivity extends Activity {
     TextView totalDespesasTexto, entradasTexto,
         despesasTexto, saldoTexto, pendentesTexto,
         pagasTexto, rendaTexto, imprevistosTexto;
+    TextView rendaTopoTexto, disponivelTopoTexto,
+        ultimaRetiradaTexto;
 
     GraficoCategorias graficoCategorias;
     GraficoMensal graficoMensal;
@@ -180,24 +181,36 @@ public class MainActivity extends Activity {
 
         espaco(22);
 
-        // Cartão de saldo principal
+        // Cartão principal: salário e valor disponível
         LinearLayout saldoPrincipal = criarCard();
         saldoPrincipal.setBackground(
             formaBorda(card,Color.rgb(35,55,78),25)
         );
         saldoPrincipal.setPadding(
-            dp(20),dp(18),dp(20),dp(20)
+            dp(20),dp(16),dp(20),dp(18)
         );
         painel.addView(saldoPrincipal);
 
-        saldoPrincipal.addView(texto("SALDO DO MÊS",13,cinza));
+        saldoPrincipal.addView(texto("SALÁRIO MENSAL",12,cinza));
+        rendaTopoTexto = texto("R$ 0,00",27,branco);
+        saldoPrincipal.addView(rendaTopoTexto);
 
-        saldoTexto = texto("R$ 0,00",32,branco);
-        saldoPrincipal.addView(saldoTexto);
+        saldoPrincipal.addView(texto("AINDA DISPONÍVEL",12,verde));
+        disponivelTopoTexto = texto("R$ 0,00",25,verde);
+        saldoPrincipal.addView(disponivelTopoTexto);
+
+        ultimaRetiradaTexto = texto(
+            "Última despesa: nenhuma neste mês",11,cinza
+        );
+        saldoPrincipal.addView(ultimaRetiradaTexto);
+
+        Button editarSalarioTopo = botaoVisual("EDITAR SALÁRIO");
+        saldoPrincipal.addView(editarSalarioTopo);
+        editarSalarioTopo.setOnClickListener(v -> editarRendaMensal());
 
         saldoPrincipal.addView(texto(
             mesNome.toUpperCase(new Locale("pt","BR")),
-            11,verde
+            10,cinza
         ));
 
         espaco(14);
@@ -272,6 +285,10 @@ public class MainActivity extends Activity {
         resumo.addView(texto("Total de despesas",12,cinza));
         TextView despesaResumo = texto("R$ 0,00",17,vermelho);
         resumo.addView(despesaResumo);
+
+        resumo.addView(texto("Saldo geral do mês",12,cinza));
+        saldoTexto = texto("R$ 0,00",17,branco);
+        resumo.addView(saldoTexto);
 
         resumo.addView(texto("Renda mensal cadastrada",12,cinza));
         rendaTexto = texto("R$ 0,00",17,branco);
@@ -813,8 +830,7 @@ public class MainActivity extends Activity {
                     }
 
                     banco.salvar(nome,quantia,0,"Imprevistos");
-                    atualizar();
-                    mensagem("Imprevisto registrado!");
+                    atualizar();     mensagem("Imprevisto registrado!");
                 } catch(Exception e) {
                     mensagem("Confira os dados informados.");
                 }
@@ -1120,10 +1136,41 @@ public class MainActivity extends Activity {
         totalDespesasTexto.setText(dinheiro(despesas));
         entradasTexto.setText(dinheiro(entradas));
         despesasTexto.setText(dinheiro(despesas));
-        saldoTexto.setText(dinheiro(entradas-despesas));
 
         double renda = preferencias.getFloat("renda_mensal",0);
+        double disponivel = renda - despesas;
+        rendaTopoTexto.setText(dinheiro(renda));
+        disponivelTopoTexto.setText(dinheiro(disponivel));
         rendaTexto.setText(dinheiro(renda));
+        saldoTexto.setText(dinheiro(entradas-despesas));
+
+        Cursor ultima = db.rawQuery(
+            "SELECT data FROM movimentacoes " +
+            "WHERE tipo=0 AND data LIKE ? " +
+            "ORDER BY data DESC LIMIT 1",
+            new String[]{mesAtual+"%"}
+        );
+
+        if(ultima.moveToFirst() && !ultima.isNull(0)) {
+            String dataCompleta = ultima.getString(0);
+            String dataFormatada = dataCompleta;
+            try {
+                Date data = new SimpleDateFormat(
+                    "yyyy-MM-dd",Locale.getDefault()
+                ).parse(dataCompleta.substring(0,10));
+                dataFormatada = new SimpleDateFormat(
+                    "dd/MM/yyyy",new Locale("pt","BR")
+                ).format(data);
+            } catch(Exception erro) { }
+            ultimaRetiradaTexto.setText(
+                "Última despesa: "+dataFormatada
+            );
+        } else {
+            ultimaRetiradaTexto.setText(
+                "Última despesa: nenhuma neste mês"
+            );
+        }
+        ultima.close();
 
         // Atualiza também os dois valores do cartão de resumo
         View resumo = localizarResumo();
