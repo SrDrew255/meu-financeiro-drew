@@ -1,3 +1,4 @@
+
 package com.drew.financeiro;
 
 import android.app.Activity;
@@ -455,7 +456,7 @@ painel.addView(texto("RESUMO DO MÊS",19,branco));
         novoImprevisto.setOnClickListener(v -> adicionarImprevisto());
     }
 
-
+    
 void abrirAssistente() {
     LinearLayout tela = new LinearLayout(this);
     tela.setOrientation(LinearLayout.VERTICAL);
@@ -482,7 +483,8 @@ void abrirAssistente() {
     );
     tela.addView(status);
 
-    espaco(10);
+    View separadorTopo = new View(this);
+    tela.addView(separadorTopo,new LinearLayout.LayoutParams(1,dp(10)));
 
     ScrollView rolagem = new ScrollView(this);
     LinearLayout mensagens = new LinearLayout(this);
@@ -509,7 +511,10 @@ void abrirAssistente() {
     boasVindas.setBackground(forma(card2,16));
     mensagens.addView(boasVindas);
 
-    espaco(10);
+    View separadorBoasVindas = new View(this);
+    mensagens.addView(separadorBoasVindas,
+        new LinearLayout.LayoutParams(1,dp(10))
+    );
 
     LinearLayout entrada = new LinearLayout(this);
     entrada.setOrientation(LinearLayout.HORIZONTAL);
@@ -564,7 +569,10 @@ void abrirAssistente() {
         assistente.setPadding(dp(12),dp(12),dp(12),dp(12));
         mensagens.addView(assistente);
 
-        espaco(8);
+        View separadorMensagem = new View(this);
+        mensagens.addView(separadorMensagem,
+            new LinearLayout.LayoutParams(1,dp(8))
+        );
 
         campoMensagem.setText("");
         rolagem.post(() -> rolagem.fullScroll(View.FOCUS_DOWN));
@@ -583,8 +591,6 @@ void abrirAssistente() {
     }
 }
 
-
-    
 String responderAssistente(String pergunta) {
 
     String q = pergunta.toLowerCase(Locale.ROOT);
@@ -640,10 +646,9 @@ String responderAssistente(String pergunta) {
 
     if (q.contains("saldo")) {
 
-        double saldo = salario + receitas - despesas;
+        double saldo = receitas - despesas;
 
-        return "Seu saldo considerando o salário cadastrado, " +
-            "as receitas e as despesas é " +
+        return "O saldo das movimentações registradas é " +
             dinheiro(saldo) + ".";
     }
 
@@ -692,116 +697,6 @@ String responderAssistente(String pergunta) {
         "• Qual meu saldo?\n" +
         "• Onde gasto mais?\n" +
         "• Como posso economizar?";
-}
-
-    Cursor c = banco.getReadableDatabase().rawQuery(
-        "SELECT " +
-        "SUM(CASE WHEN tipo=1 THEN valor ELSE 0 END), " +
-        "SUM(CASE WHEN tipo=0 THEN valor ELSE 0 END) " +
-        "FROM movimentacoes WHERE data LIKE ?",
-        new String[]{mesAtual + "%"}
-    );
-
-    if (c.moveToFirst()) {
-        receitas = c.isNull(0) ? 0 : c.getDouble(0);
-        despesas = c.isNull(1) ? 0 : c.getDouble(1);
-    }
-    c.close();
-
-    double resultado = receitas - despesas;
-    double restanteSalario = salario - despesas;
-
-    Calendar calendario = Calendar.getInstance();
-    int dia = calendario.get(Calendar.DAY_OF_MONTH);
-    int diasMes = calendario.getActualMaximum(Calendar.DAY_OF_MONTH);
-    double mediaDiaria = despesas / Math.max(dia, 1);
-    double previsaoDespesas = mediaDiaria * diasMes;
-    double previsaoSalario = salario - previsaoDespesas;
-
-    painelAssistente.addView(texto(
-        "✦ ANÁLISE FINANCEIRA",
-        19, verde
-    ));
-
-    espaco(12);
-
-    painelAssistente.addView(texto(
-        "Receitas: " + dinheiro(receitas),
-        15, branco
-    ));
-
-    painelAssistente.addView(texto(
-        "Despesas: " + dinheiro(despesas),
-        15, vermelho
-    ));
-
-    painelAssistente.addView(texto(
-        "Resultado das movimentações: " + dinheiro(resultado),
-        15, azul
-    ));
-
-    painelAssistente.addView(texto(
-        "Salário mensal: " + dinheiro(salario),
-        15, branco
-    ));
-
-    painelAssistente.addView(texto(
-        "Salário restante: " + dinheiro(restanteSalario),
-        15, verde
-    ));
-
-    espaco(20);
-
-    painelAssistente.addView(texto(
-        "PREVISÃO ATÉ O FIM DO MÊS",
-        16, branco
-    ));
-
-    painelAssistente.addView(texto(
-        "Despesas estimadas: " + dinheiro(previsaoDespesas),
-        14, cinza
-    ));
-
-    painelAssistente.addView(texto(
-        "Saldo estimado do salário: " + dinheiro(previsaoSalario),
-        14, previsaoSalario >= 0 ? verde : vermelho
-    ));
-
-    espaco(20);
-
-    painelAssistente.addView(texto(
-        "DICA DO ASSISTENTE",
-        16, branco
-    ));
-
-    String dica;
-
-    if (salario > 0 && despesas > salario) {
-        dica = "Atenção! Suas despesas já ultrapassaram o salário cadastrado. Revise seus gastos.";
-    } else if (despesas == 0) {
-        dica = "Ainda não há despesas registradas neste mês. Continue acompanhando suas movimentações.";
-    } else if (previsaoSalario < 0) {
-        dica = "Mantendo o ritmo atual de gastos, você poderá ultrapassar o salário até o fim do mês.";
-    } else {
-        dica = "Seu salário ainda está dentro do limite. Continue acompanhando as despesas para manter o controle.";
-    }
-
-    painelAssistente.addView(texto(dica, 14, verde));
-
-    espaco(12);
-
-    painelAssistente.addView(texto(
-        "Esta análise é feita localmente no aparelho. Os valores são apenas estimativas e nenhuma movimentação é alterada.",
-        12, cinza
-    ));
-
-    Dialog janela = criarJanela(
-        "Assistente Virtual DREW",
-        "Seu dinheiro sob controle",
-        rolagem,
-        "FECHAR",
-        null
-    );
 }
 
     void adicionarAtalho(
@@ -1086,498 +981,827 @@ String responderAssistente(String pergunta) {
 
         criarJanela(
             "Sua renda mensal",
+
+
             "Atualize seu salário quando precisar.",
+
             layout,
+
             "SALVAR RENDA",
+
             () -> {
+
                 try {
+
                     double renda = lerValor(
+
                         valor.getText().toString()
+
                     );
+
                     if(renda < 0) throw new Exception();
 
                     preferencias.edit()
+
                         .putFloat("renda_mensal",(float)renda)
+
                         .apply();
 
                     atualizar();
+
                     mensagem("Renda atualizada!");
+
                 } catch(Exception e) {
+
                     mensagem("Informe um valor válido.");
+
                 }
+
             }
+
         );
+
     }
 
     // ==========================================
+
     // ENTRADAS E DESPESAS
+
     // ==========================================
 
     void adicionar(boolean entrada) {
+
         LinearLayout layout = criarConteudo();
 
         layout.addView(texto("Descrição",12,cinza));
 
         EditText descricao = campo(
+
             entrada ? "Ex.: Salário" : "Ex.: Compras do mês",
+
             InputType.TYPE_CLASS_TEXT
+
         );
+
         layout.addView(descricao);
 
         layout.addView(texto("Valor",12,cinza));
 
         EditText valor = campo(
+
             "R$ 0,00",
+
             InputType.TYPE_CLASS_NUMBER |
+
             InputType.TYPE_NUMBER_FLAG_DECIMAL
+
         );
+
         layout.addView(valor);
 
         Spinner categoria = null;
 
         if(!entrada) {
+
             layout.addView(texto("Categoria do gasto",12,cinza));
+
             categoria = criarSpinner(categorias);
+
             layout.addView(categoria);
+
         }
 
         final Spinner seletor = categoria;
 
         criarJanela(
+
             entrada ? "Adicionar receita":"Adicionar despesa",
+
             entrada ? "Registre o dinheiro que entrou." :
+
                 "Escolha a categoria e registre seu gasto.",
+
             layout,
+
             entrada ? "SALVAR RECEITA":"SALVAR DESPESA",
+
             () -> {
+
                 try {
+
                     double v = lerValor(valor.getText().toString());
+
                     if(v <= 0) throw new Exception();
 
                     String nome = descricao.getText().toString().trim();
+
                     if(nome.isEmpty()) {
+
                         nome = entrada ? "Entrada":"Despesa";
+
                     }
 
                     String cat = entrada ? "Entrada":
+
                         seletor.getSelectedItem().toString();
 
                     banco.salvar(nome,v,entrada ? 1:0,cat);
+
                     atualizar();
+
                     mensagem("Movimentação salva!");
+
                 } catch(Exception e) {
+
                     mensagem("Confira o valor informado.");
+
                 }
+
             }
+
         );
+
     }
 
     // ==========================================
+
     // IMPREVISTOS
+
     // ==========================================
 
     void adicionarImprevisto() {
+
         LinearLayout layout = criarConteudo();
 
         layout.addView(texto("O que aconteceu?",12,cinza));
 
         EditText descricao = campo(
+
             "Descrição do imprevisto",
+
             InputType.TYPE_CLASS_TEXT
+
         );
+
         layout.addView(descricao);
 
         layout.addView(texto("Valor do imprevisto",12,cinza));
 
         EditText valor = campo(
+
             "R$ 0,00",
+
             InputType.TYPE_CLASS_NUMBER |
+
             InputType.TYPE_NUMBER_FLAG_DECIMAL
+
         );
+
         layout.addView(valor);
 
         criarJanela(
+
             "Novo imprevisto",
+
             "Esse valor também será incluído nas despesas.",
+
             layout,
+
             "REGISTRAR IMPREVISTO",
+
             () -> {
+
                 try {
+
                     String nome = descricao.getText().toString().trim();
+
                     double quantia = lerValor(
+
                         valor.getText().toString()
+
                     );
 
                     if(nome.isEmpty() || quantia <= 0) {
+
                         throw new Exception();
+
                     }
 
                     banco.salvar(nome,quantia,0,"Imprevistos");
-                    atualizar();     mensagem("Imprevisto registrado!");
+
+                    atualizar();
+
+                    mensagem("Imprevisto registrado!");
+
                 } catch(Exception e) {
+
                     mensagem("Confira os dados informados.");
+
                 }
+
             }
+
         );
+
     }
 
     void verImprevistos() {
+
         LinearLayout lista = criarConteudo();
 
         Cursor c = banco.getReadableDatabase().rawQuery(
+
             "SELECT id,descricao,valor,data FROM movimentacoes " +
+
             "WHERE tipo=0 AND categoria='Imprevistos' " +
+
             "AND data LIKE ? ORDER BY id DESC",
+
             new String[]{mesAtual+"%"}
+
         );
 
         double total = 0;
 
         ArrayList<Integer> ids = new ArrayList<>();
+
         ArrayList<String> nomes = new ArrayList<>();
 
         while(c.moveToNext()) {
+
             int id = c.getInt(0);
+
             String nome = c.getString(1);
+
             double valor = c.getDouble(2);
+
             String data = c.getString(3);
 
             total += valor;
+
             ids.add(id);
+
             nomes.add(nome);
 
             LinearLayout item = criarCard();
+
             item.setPadding(dp(12),dp(10),dp(12),dp(10));
 
             LinearLayout.LayoutParams p =
+
                 new LinearLayout.LayoutParams(-1,-2);
+
             p.setMargins(0,dp(5),0,dp(5));
+
             lista.addView(item,p);
 
             item.addView(texto(nome,15,branco));
+
             item.addView(texto(dinheiro(valor),16,vermelho));
+
             item.addView(texto(data,10,cinza));
 
             Button excluir = botaoVisual("EXCLUIR IMPREVISTO");
+
             item.addView(excluir);
 
             final int idFinal = id;
+
             final String nomeFinal = nome;
 
             excluir.setOnClickListener(v ->
+
                 confirmarExclusao(idFinal,nomeFinal)
+
             );
+
         }
 
         c.close();
 
         if(lista.getChildCount() == 0) {
+
             lista.addView(texto(
+
                 "Nenhum imprevisto registrado neste mês.",
+
                 14,cinza
+
             ));
+
         }
 
         TextView totalTexto = texto(
+
             "TOTAL DO MÊS: "+dinheiro(total),18,roxo
+
         );
+
         lista.addView(totalTexto,0);
 
         criarJanela(
+
             "Histórico de imprevistos",
+
             "Registros do mês atual.",
+
             lista,
+
             null,null
+
         );
+
     }
 
     void confirmarExclusao(int id,String nome) {
+
         LinearLayout layout = criarConteudo();
+
         layout.addView(texto(
+
             "Deseja realmente excluir \""+nome+"\"?",
+
             14,branco
+
         ));
+
         layout.addView(texto(
+
             "Esta ação não poderá ser desfeita.",
+
             12,cinza
+
         ));
 
         criarJanela(
+
             "Excluir movimentação?",
+
             "Confirme antes de continuar.",
+
             layout,
+
             "SIM, EXCLUIR",
+
             () -> {
+
                 banco.excluirMovimentacao(id);
+
                 atualizar();
+
                 mensagem("Movimentação excluída!");
+
                 verImprevistos();
+
             }
+
         );
+
     }
 
     // ==========================================
+
     // CONTAS A PAGAR
+
     // ==========================================
 
     void cadastrarConta() {
+
         LinearLayout layout = criarConteudo();
 
         layout.addView(texto("Nome da conta",12,cinza));
+
         EditText descricao = campo(
+
             "Ex.: Conta de luz",
+
             InputType.TYPE_CLASS_TEXT
+
         );
+
         layout.addView(descricao);
 
         layout.addView(texto("Valor",12,cinza));
+
         EditText valor = campo(
+
             "R$ 0,00",
+
             InputType.TYPE_CLASS_NUMBER |
+
             InputType.TYPE_NUMBER_FLAG_DECIMAL
+
         );
+
         layout.addView(valor);
 
         layout.addView(texto("Data de vencimento",12,cinza));
+
         EditText vencimento = campo(
+
             "DD/MM/AAAA",
+
             InputType.TYPE_CLASS_DATETIME
+
         );
+
         layout.addView(vencimento);
 
         layout.addView(texto("Categoria",12,cinza));
+
         Spinner categoria = criarSpinner(categorias);
+
         layout.addView(categoria);
 
         criarJanela(
+
             "Cadastrar conta",
+
             "Adicione uma conta para acompanhar o vencimento.",
+
             layout,
+
             "SALVAR CONTA",
+
             () -> {
+
                 try {
+
                     String nome = descricao.getText().toString().trim();
+
                     double v = lerValor(valor.getText().toString());
+
                     String data = vencimento.getText().toString().trim();
 
                     if(nome.isEmpty() || v <= 0 || data.isEmpty()) {
+
                         throw new Exception();
+
                     }
 
                     banco.salvarConta(
+
                         nome,v,data,
+
                         categoria.getSelectedItem().toString()
+
                     );
 
                     atualizar();
+
                     mensagem("Conta cadastrada!");
+
                 } catch(Exception e) {
+
                     mensagem("Confira os dados informados.");
+
                 }
+
             }
+
         );
+
     }
 
     void verContas() {
+
         LinearLayout lista = criarConteudo();
 
         Cursor c = banco.getReadableDatabase().rawQuery(
+
             "SELECT id,descricao,valor,vencimento,pago,categoria " +
+
             "FROM contas ORDER BY pago ASC,id DESC",
+
             null
+
         );
 
         if(c.getCount() == 0) {
+
             lista.addView(texto(
+
                 "Nenhuma conta cadastrada.",14,cinza
+
             ));
+
         }
 
         while(c.moveToNext()) {
+
             int id = c.getInt(0);
+
             String nome = c.getString(1);
+
             double valor = c.getDouble(2);
+
             String data = c.getString(3);
+
             int pago = c.getInt(4);
+
             String categoria = c.getString(5);
 
             LinearLayout item = criarCard();
+
             item.setPadding(dp(12),dp(10),dp(12),dp(10));
 
             LinearLayout.LayoutParams p =
+
                 new LinearLayout.LayoutParams(-1,-2);
+
             p.setMargins(0,dp(5),0,dp(5));
+
             lista.addView(item,p);
 
             item.addView(texto(nome,16,branco));
+
             item.addView(texto(
+
                 dinheiro(valor),17,pago == 1 ? verde:vermelho
+
             ));
+
             item.addView(texto("Categoria: "+categoria,12,cinza));
+
             item.addView(texto("Vencimento: "+data,12,cinza));
 
             if(pago == 1) {
+
                 item.addView(texto("✓ CONTA PAGA",12,verde));
+
             } else {
+
                 Button pagar = botaoVisual("MARCAR COMO PAGA");
+
                 item.addView(pagar);
 
                 pagar.setOnClickListener(v -> {
+
                     confirmarPagamento(id,nome);
+
                 });
+
             }
+
         }
 
         c.close();
 
         criarJanela(
+
             "Contas a pagar",
+
             "Acompanhe as contas pendentes e pagas.",
+
             lista,
+
             "＋ CADASTRAR NOVA CONTA",
+
             () -> cadastrarConta()
+
         );
+
     }
 
     void confirmarPagamento(int id,String nome) {
+
         LinearLayout l = criarConteudo();
+
         l.addView(texto(
+
             "Confirmar pagamento de "+nome+"?",
+
             14,branco
+
         ));
+
         l.addView(texto(
+
             "O valor será lançado automaticamente nas despesas.",
+
             12,cinza
+
         ));
 
         criarJanela(
+
             "Marcar conta como paga",
+
             "Confirme o pagamento.",
+
             l,
+
             "CONFIRMAR PAGAMENTO",
+
             () -> {
+
                 banco.pagarConta(id);
+
                 atualizar();
+
                 mensagem("Conta marcada como paga!");
+
                 verContas();
+
             }
+
         );
+
     }
 
     // ==========================================
+
     // RELATÓRIOS
+
     // ==========================================
 
     void abrirRelatorios() {
+
         LinearLayout l = criarConteudo();
 
         l.addView(texto("Resumo do mês",16,branco));
+
         l.addView(texto(
+
             "Receitas: "+entradasTexto.getText(),14,verde
+
         ));
+
         l.addView(texto(
+
             "Despesas: "+despesasTexto.getText(),14,vermelho
+
         ));
+
         l.addView(texto(
+
             "Saldo: "+saldoTexto.getText(),16,azul
+
         ));
+
         l.addView(texto(
+
             "Imprevistos: "+imprevistosTexto.getText(),14,roxo
+
         ));
 
         criarJanela(
+
             "Relatórios financeiros",
+
             "Visão geral das movimentações do mês.",
+
             l,
+
             null,null
+
         );
+
     }
 
     // ==========================================
+
     // ATUALIZAÇÃO DOS VALORES
+
     // ==========================================
 
     void atualizar() {
+
         SQLiteDatabase db = banco.getReadableDatabase();
 
         Cursor c = db.rawQuery(
+
             "SELECT " +
+
             "SUM(CASE WHEN tipo=1 THEN valor ELSE 0 END)," +
+
             "SUM(CASE WHEN tipo=0 THEN valor ELSE 0 END) " +
+
             "FROM movimentacoes WHERE data LIKE ?",
+
             new String[]{mesAtual+"%"}
+
         );
 
         double entradas = 0, despesas = 0;
 
         if(c.moveToFirst()) {
+
             entradas = c.isNull(0) ? 0:c.getDouble(0);
+
             despesas = c.isNull(1) ? 0:c.getDouble(1);
+
         }
+
         c.close();
 
         totalDespesasTexto.setText(dinheiro(despesas));
+
         entradasTexto.setText(dinheiro(entradas));
+
         despesasTexto.setText(dinheiro(despesas));
 
         double renda = preferencias.getFloat("renda_mensal",0);
+
         double disponivel = renda - despesas;
+
         rendaTopoTexto.setText(dinheiro(renda));
+
         disponivelTopoTexto.setText(dinheiro(disponivel));
+
         rendaTexto.setText(dinheiro(renda));
+
         saldoTexto.setText(dinheiro(entradas-despesas));
 
         Cursor ultima = db.rawQuery(
+
             "SELECT data FROM movimentacoes " +
+
             "WHERE tipo=0 AND data LIKE ? " +
+
             "ORDER BY data DESC LIMIT 1",
+
             new String[]{mesAtual+"%"}
+
         );
 
         if(ultima.moveToFirst() && !ultima.isNull(0)) {
+
             String dataCompleta = ultima.getString(0);
+
             String dataFormatada = dataCompleta;
+
             try {
+
                 Date data = new SimpleDateFormat(
+
                     "yyyy-MM-dd",Locale.getDefault()
+
                 ).parse(dataCompleta.substring(0,10));
+
                 dataFormatada = new SimpleDateFormat(
+
                     "dd/MM/yyyy",new Locale("pt","BR")
+
                 ).format(data);
+
             } catch(Exception erro) { }
+
             ultimaRetiradaTexto.setText(
+
                 "Última despesa: "+dataFormatada
+
             );
+
         } else {
+
             ultimaRetiradaTexto.setText(
+
                 "Última despesa: nenhuma neste mês"
+
             );
+
         }
+
         ultima.close();
 
         // Atualiza também os dois valores do cartão de resumo
+
         View resumo = localizarResumo();
+
         if(resumo != null && resumo.getTag() instanceof TextView[]) {
+
             TextView[] t = (TextView[])resumo.getTag();
+
             t[0].setText(dinheiro(entradas));
+
             t[1].setText(dinheiro(despesas));
+
         }
 
         Cursor imp = db.rawQuery(
+
             "SELECT SUM(valor) FROM movimentacoes " +
+
             "WHERE tipo=0 AND categoria='Imprevistos' " +
+
             "AND data LIKE ?",
+
             new String[]{mesAtual+"%"}
+
         );
 
         double totalImp = 0;
+
         if(imp.moveToFirst() && !imp.isNull(0)) {
+
             totalImp = imp.getDouble(0);
+
         }
+
         imp.close();
 
         imprevistosTexto.setText(dinheiro(totalImp));
-
         Cursor pend = db.rawQuery(
             "SELECT SUM(valor) FROM contas WHERE pago=0",
             null
