@@ -457,7 +457,10 @@ public class MainActivity extends Activity {
 
         espaco(20);
 
-        painel.addView(texto("CONTAS A PAGAR",18,branco));
+        painel.addView(texto("CONTAS E COMPROMISSOS",18,branco));
+        painel.addView(texto(
+            "Acompanhe o que falta pagar e o que já foi quitado",12,cinza
+        ));
 
         LinearLayout contasLinha = new LinearLayout(this);
         ancoraContas = contasLinha;
@@ -465,6 +468,9 @@ public class MainActivity extends Activity {
         painel.addView(contasLinha);
 
         LinearLayout pendenteCard = criarCard();
+        pendenteCard.setBackground(formaBorda(
+            Color.rgb(239,245,249),Color.rgb(222,233,241),18
+        ));
         pendenteCard.setPadding(dp(12),dp(12),dp(12),dp(12));
 
         LinearLayout.LayoutParams cp1 =
@@ -477,6 +483,9 @@ public class MainActivity extends Activity {
         pendenteCard.addView(pendentesTexto);
 
         LinearLayout pagaCard = criarCard();
+        pagaCard.setBackground(formaBorda(
+            Color.rgb(239,248,241),Color.rgb(220,237,224),18
+        ));
         pagaCard.setPadding(dp(12),dp(12),dp(12),dp(12));
 
         LinearLayout.LayoutParams cp2 =
