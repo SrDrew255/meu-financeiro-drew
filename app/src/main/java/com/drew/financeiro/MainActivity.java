@@ -2,7 +2,7 @@
 package com.drew.financeiro;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -11,6 +11,9 @@ import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import android.view.animation.TranslateAnimation;
 import android.widget.*;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
@@ -28,14 +31,16 @@ import java.util.Calendar;
 
 public class MainActivity extends Activity {
 
-    int fundo = Color.rgb(12,17,24);
-    int card = Color.rgb(25,35,42);
+    int fundo = Color.rgb(7,14,24);
+    int card = Color.rgb(17,31,48);
+    int card2 = Color.rgb(27,45,66);
     int verde = Color.rgb(0,210,125);
-    int vermelho = Color.rgb(240,90,100);
+    int vermelho = Color.rgb(240,75,85);
     int branco = Color.WHITE;
-    int cinza = Color.rgb(155,170,180);
-    int azul = Color.rgb(65,145,255);
-    int roxo = Color.rgb(145,90,230);
+    int cinza = Color.rgb(153,174,201);
+    int azul = Color.rgb(45,155,240);
+    int roxo = Color.rgb(150,95,240);
+    int laranja = Color.rgb(245,145,55);
 
     LinearLayout painel, historicoLista;
     TextView totalDespesasTexto, entradasTexto,
@@ -51,20 +56,10 @@ public class MainActivity extends Activity {
     String mesAtual, mesNome;
 
     String[] categorias = {
-        "Cartão de crédito",
-        "Mercado",
-        "Água",
-        "Luz",
-        "Delivery",
-        "Aluguel",
-        "Internet",
-        "Telefone",
-        "Transporte",
-        "Combustível",
-        "Farmácia",
-        "Assinaturas",
-        "Lazer",
-        "Gastos fixos mensais",
+        "Cartão de crédito", "Mercado", "Água", "Luz",
+        "Delivery", "Aluguel", "Internet", "Telefone",
+        "Transporte", "Combustível", "Farmácia",
+        "Assinaturas", "Lazer", "Gastos fixos mensais",
         "Outros gastos"
     };
 
@@ -83,6 +78,23 @@ public class MainActivity extends Activity {
         GradientDrawable f = new GradientDrawable();
         f.setColor(cor);
         f.setCornerRadius(dp(raio));
+        return f;
+    }
+
+    GradientDrawable formaBorda(int cor,int borda,int raio) {
+        GradientDrawable f = forma(cor,raio);
+        f.setStroke(dp(1),borda);
+        return f;
+    }
+
+    GradientDrawable formaSuperior(int cor,int raio) {
+        GradientDrawable f = new GradientDrawable();
+        f.setColor(cor);
+        f.setCornerRadii(new float[]{
+            dp(28),dp(28),dp(28),dp(28),
+            0,0,0,0
+        });
+        f.setStroke(dp(1),Color.rgb(38,58,82));
         return f;
     }
 
@@ -123,10 +135,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (banco != null && saldoTexto != null) {
-            atualizar();
-        }
+        if(banco != null && saldoTexto != null) atualizar();
     }
+
+    // ==========================================
+    // PAINEL PRINCIPAL
+    // ==========================================
 
     void montarTela() {
         ScrollView scroll = new ScrollView(this);
@@ -140,48 +154,61 @@ public class MainActivity extends Activity {
         scroll.addView(painel);
         setContentView(scroll);
 
-        TextView titulo = texto("Meu Financeiro",26,branco);
-        titulo.setGravity(Gravity.CENTER);
-        painel.addView(titulo);
+        LinearLayout cabecalho = new LinearLayout(this);
+        cabecalho.setGravity(Gravity.CENTER_VERTICAL);
+        cabecalho.setOrientation(LinearLayout.HORIZONTAL);
+        painel.addView(cabecalho);
 
-        TextView subtitulo = texto(
-            "DREW • Painel financeiro",13,cinza
+        TextView icone = texto("▥",34,verde);
+        cabecalho.addView(icone);
+
+        LinearLayout nomeApp = new LinearLayout(this);
+        nomeApp.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout.LayoutParams nomeP =
+            new LinearLayout.LayoutParams(0,-2,1);
+        nomeP.setMargins(dp(10),0,0,0);
+        cabecalho.addView(nomeApp,nomeP);
+
+        nomeApp.addView(texto("Meu Financeiro",22,branco));
+        nomeApp.addView(texto("DREW • CONTROLE FINANCEIRO",10,cinza));
+
+        TextView config = texto("⚙",25,cinza);
+        config.setGravity(Gravity.CENTER);
+        cabecalho.addView(config);
+        config.setOnClickListener(v -> editarRendaMensal());
+
+        espaco(22);
+
+        // Cartão de saldo principal
+        LinearLayout saldoPrincipal = criarCard();
+        saldoPrincipal.setBackground(
+            formaBorda(card,Color.rgb(35,55,78),25)
         );
-        subtitulo.setGravity(Gravity.CENTER);
-        painel.addView(subtitulo);
+        saldoPrincipal.setPadding(
+            dp(20),dp(18),dp(20),dp(20)
+        );
+        painel.addView(saldoPrincipal);
 
-        TextView mes = texto(
+        saldoPrincipal.addView(texto("SALDO DO MÊS",13,cinza));
+
+        saldoTexto = texto("R$ 0,00",32,branco);
+        saldoPrincipal.addView(saldoTexto);
+
+        saldoPrincipal.addView(texto(
             mesNome.toUpperCase(new Locale("pt","BR")),
-            11,azul
-        );
-        mes.setGravity(Gravity.CENTER);
-        painel.addView(mes);
-
-        espaco(18);
-
-        LinearLayout principal = criarCard();
-        principal.setPadding(dp(18),dp(18),dp(18),dp(18));
-        painel.addView(principal);
-
-        principal.addView(texto(
-            "TOTAL DE DESPESAS NO MÊS",13,vermelho
+            11,verde
         ));
 
-        totalDespesasTexto = texto("R$ 0,00",30,branco);
-        principal.addView(totalDespesasTexto);
+        espaco(14);
 
-        principal.addView(texto(
-            "Inclui despesas e imprevistos",12,cinza
-        ));
-
-        espaco(12);
-
+        // Receitas e despesas
         LinearLayout linha = new LinearLayout(this);
         linha.setOrientation(LinearLayout.HORIZONTAL);
         painel.addView(linha);
 
         LinearLayout receitaCard = criarCard();
-        receitaCard.setPadding(dp(12),dp(12),dp(12),dp(12));
+        receitaCard.setPadding(dp(14),dp(14),dp(10),dp(14));
 
         LinearLayout.LayoutParams p1 =
             new LinearLayout.LayoutParams(0,-2,1);
@@ -189,11 +216,11 @@ public class MainActivity extends Activity {
         linha.addView(receitaCard,p1);
 
         receitaCard.addView(texto("↑ RECEITAS",12,verde));
-        entradasTexto = texto("R$ 0,00",17,branco);
+        entradasTexto = texto("R$ 0,00",18,branco);
         receitaCard.addView(entradasTexto);
 
         LinearLayout despesaCard = criarCard();
-        despesaCard.setPadding(dp(12),dp(12),dp(12),dp(12));
+        despesaCard.setPadding(dp(14),dp(14),dp(10),dp(14));
 
         LinearLayout.LayoutParams p2 =
             new LinearLayout.LayoutParams(0,-2,1);
@@ -201,82 +228,116 @@ public class MainActivity extends Activity {
         linha.addView(despesaCard,p2);
 
         despesaCard.addView(texto("↓ DESPESAS",12,vermelho));
-        despesasTexto = texto("R$ 0,00",17,branco);
+        despesasTexto = texto("R$ 0,00",18,branco);
         despesaCard.addView(despesasTexto);
 
-        espaco(10);
-
-        LinearLayout saldoCard = criarCard();
-        saldoCard.setPadding(dp(14),dp(12),dp(14),dp(12));
-        painel.addView(saldoCard);
-
-        saldoCard.addView(texto("SALDO DO MÊS",12,azul));
-        saldoTexto = texto("R$ 0,00",21,branco);
-        saldoCard.addView(saldoTexto);
-
-        espaco(10);
-
-        LinearLayout rendaCard = criarCard();
-        rendaCard.setPadding(dp(14),dp(12),dp(14),dp(12));
-        painel.addView(rendaCard);
-
-        rendaCard.addView(texto(
-            "RENDA MENSAL CADASTRADA",12,verde
-        ));
-
-        rendaTexto = texto("R$ 0,00",19,branco);
-        rendaCard.addView(rendaTexto);
-
-        Button editarRenda = new Button(this);
-        editarRenda.setText("EDITAR RENDA MENSAL");
-        editarRenda.setAllCaps(false);
-        rendaCard.addView(editarRenda);
-        editarRenda.setOnClickListener(v -> editarRendaMensal());
-
-        espaco(10);
-
-        LinearLayout imprevistoCard = criarCard();
-        imprevistoCard.setPadding(dp(14),dp(12),dp(14),dp(12));
-        painel.addView(imprevistoCard);
-
-        imprevistoCard.addView(texto(
-            "⚠️ TOTAL DE IMPREVISTOS NO MÊS",13,roxo
-        ));
-
-        imprevistosTexto = texto("R$ 0,00",21,branco);
-        imprevistoCard.addView(imprevistosTexto);
+        totalDespesasTexto = despesasTexto;
 
         espaco(18);
 
+        painel.addView(texto("ACESSO RÁPIDO",16,branco));
+
+        LinearLayout atalhos = new LinearLayout(this);
+        atalhos.setOrientation(LinearLayout.HORIZONTAL);
+        painel.addView(atalhos);
+
+        adicionarAtalho(atalhos,"＋","Nova\nDespesa",verde,
+            () -> adicionar(false));
+
+        adicionarAtalho(atalhos,"＋","Nova\nReceita",azul,
+            () -> adicionar(true));
+
+        adicionarAtalho(atalhos,"▥","Relatórios",roxo,
+            () -> abrirRelatorios());
+
+        adicionarAtalho(atalhos,"▣","Contas",laranja,
+            () -> verContas());
+
+        espaco(20);
+
+        // Resumo mensal
+        painel.addView(texto("RESUMO DO MÊS",19,branco));
         painel.addView(texto(
-            "GASTOS POR CATEGORIA",18,branco
+            "Acompanhe suas movimentações",12,cinza
         ));
+
+        LinearLayout resumo = criarCard();
+        resumo.setPadding(dp(15),dp(12),dp(15),dp(12));
+        painel.addView(resumo);
+
+        resumo.addView(texto("Receitas recebidas",12,cinza));
+        TextView rendaResumo = texto("R$ 0,00",17,verde);
+        resumo.addView(rendaResumo);
+
+        resumo.addView(texto("Total de despesas",12,cinza));
+        TextView despesaResumo = texto("R$ 0,00",17,vermelho);
+        resumo.addView(despesaResumo);
+
+        resumo.addView(texto("Renda mensal cadastrada",12,cinza));
+        rendaTexto = texto("R$ 0,00",17,branco);
+        resumo.addView(rendaTexto);
+
+        Button editarRenda = botaoVisual("EDITAR RENDA MENSAL");
+        resumo.addView(editarRenda);
+        editarRenda.setOnClickListener(v -> editarRendaMensal());
+
+        // Mantém os valores do resumo sincronizados
+        resumo.setTag(new TextView[]{
+            rendaResumo,despesaResumo
+        });
+
+        espaco(15);
+
+        LinearLayout imprevistoCard = criarCard();
+        imprevistoCard.setPadding(dp(15),dp(14),dp(15),dp(14));
+        painel.addView(imprevistoCard);
+
+        imprevistoCard.addView(texto(
+            "⚠ TOTAL DE IMPREVISTOS NO MÊS",13,roxo
+        ));
+
+        imprevistosTexto = texto("R$ 0,00",22,branco);
+        imprevistoCard.addView(imprevistosTexto);
+
+        Button verImp = botaoVisual("VER HISTÓRICO DE IMPREVISTOS");
+        imprevistoCard.addView(verImp);
+        verImp.setOnClickListener(v -> verImprevistos());
+
+        espaco(20);
+
+        painel.addView(texto("GASTOS POR CATEGORIA",18,branco));
         painel.addView(texto(
             "Distribuição das despesas deste mês",12,cinza
         ));
+
+        LinearLayout graficoCard = criarCard();
+        graficoCard.setPadding(dp(10),dp(12),dp(10),dp(12));
+        painel.addView(graficoCard);
 
         graficoCategorias = new GraficoCategorias();
         graficoCategorias.setLayoutParams(
             new LinearLayout.LayoutParams(-1,dp(245))
         );
-        painel.addView(graficoCategorias);
+        graficoCard.addView(graficoCategorias);
 
         espaco(18);
 
-        painel.addView(texto(
-            "EVOLUÇÃO FINANCEIRA",18,branco
-        ));
+        painel.addView(texto("EVOLUÇÃO FINANCEIRA",18,branco));
         painel.addView(texto(
             "Comparação de receitas e despesas",12,cinza
         ));
+
+        LinearLayout mensalCard = criarCard();
+        mensalCard.setPadding(dp(10),dp(12),dp(10),dp(12));
+        painel.addView(mensalCard);
 
         graficoMensal = new GraficoMensal();
         graficoMensal.setLayoutParams(
             new LinearLayout.LayoutParams(-1,dp(220))
         );
-        painel.addView(graficoMensal);
+        mensalCard.addView(graficoMensal);
 
-        espaco(18);
+        espaco(20);
 
         painel.addView(texto("CONTAS A PAGAR",18,branco));
 
@@ -308,44 +369,76 @@ public class MainActivity extends Activity {
         pagasTexto = texto("R$ 0,00",16,branco);
         pagaCard.addView(pagasTexto);
 
-        espaco(18);
+        Button abrirContas = botaoVisual("VER CONTAS A PAGAR");
+        painel.addView(abrirContas);
+        abrirContas.setOnClickListener(v -> verContas());
+
+        Button novaConta = botaoVisual("＋ CADASTRAR CONTA");
+        painel.addView(novaConta);
+        novaConta.setOnClickListener(v -> cadastrarConta());
+
+        espaco(20);
 
         painel.addView(texto("MOVIMENTAÇÕES",18,branco));
-
-        botao("＋ ADICIONAR ENTRADA",verde,fundo,
-            () -> adicionar(true));
-
-        botao("－ ADICIONAR DESPESA",card,branco,
-            () -> adicionar(false));
-
-        botao("⚠️ REGISTRAR IMPREVISTO",roxo,branco,
-            () -> adicionarImprevisto());
-
-        botao("VER HISTÓRICO DE IMPREVISTOS",card,roxo,
-            () -> verImprevistos());
-
-        botao("CONTAS A PAGAR",card,azul,
-            () -> verContas());
-
-        botao("＋ CADASTRAR CONTA",card,branco,
-            () -> cadastrarConta());
-
-        espaco(18);
-
         painel.addView(texto(
-            "ÚLTIMAS MOVIMENTAÇÕES",18,branco
+            "Últimos lançamentos da sua conta",12,cinza
         ));
 
         historicoLista = new LinearLayout(this);
         historicoLista.setOrientation(LinearLayout.VERTICAL);
         painel.addView(historicoLista);
+
+        espaco(10);
+
+        Button novaDespesa = botaoVisual("－ ADICIONAR DESPESA");
+        painel.addView(novaDespesa);
+        novaDespesa.setOnClickListener(v -> adicionar(false));
+
+        Button novaReceita = botaoVisual("＋ ADICIONAR RECEITA");
+        painel.addView(novaReceita);
+        novaReceita.setOnClickListener(v -> adicionar(true));
+
+        Button novoImprevisto = botaoVisual("⚠ REGISTRAR IMPREVISTO");
+        novoImprevisto.setBackground(forma(roxo,16));
+        painel.addView(novoImprevisto);
+        novoImprevisto.setOnClickListener(v -> adicionarImprevisto());
+    }
+
+    void adicionarAtalho(
+        LinearLayout linha,String simbolo,String nome,
+        int cor,Runnable acao
+    ) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setPadding(dp(5),dp(13),dp(5),dp(13));
+        item.setBackground(forma(cor == verde ?
+            Color.rgb(10,48,42):
+            cor == azul ? Color.rgb(13,42,65):
+            cor == roxo ? Color.rgb(40,29,65):
+            Color.rgb(60,39,24),20));
+
+        LinearLayout.LayoutParams p =
+            new LinearLayout.LayoutParams(0,dp(105),1);
+        p.setMargins(dp(3),0,dp(3),0);
+        linha.addView(item,p);
+
+        TextView icon = texto(simbolo,27,cor);
+        icon.setGravity(Gravity.CENTER);
+        item.addView(icon);
+
+        TextView label = texto(nome,12,branco);
+        label.setGravity(Gravity.CENTER);
+        item.addView(label);
+
+        item.setOnClickListener(v -> acao.run());
     }
 
     LinearLayout criarCard() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(forma(card,17));
-        c.setElevation(dp(3));
+        c.setBackground(formaBorda(card,Color.rgb(30,48,68),19));
+        c.setElevation(dp(2));
         return c;
     }
 
@@ -367,22 +460,174 @@ public class MainActivity extends Activity {
         painel.addView(v);
     }
 
-    void botao(String nome,int corFundo,int corTexto,Runnable acao) {
+    Button botaoVisual(String nome) {
         Button b = new Button(this);
         b.setText(nome);
-        b.setTextColor(corTexto);
-        b.setTextSize(13);
+        b.setTextColor(branco);
+        b.setTextSize(12);
         b.setAllCaps(false);
         b.setTypeface(null,Typeface.BOLD);
-        b.setBackground(forma(corFundo,14));
-        b.setMinHeight(dp(52));
+        b.setBackground(forma(card2,15));
+        b.setMinHeight(dp(48));
+        return b;
+    }
+
+    // ==========================================
+    // JANELA FLUTUANTE INFERIOR - BOTTOM SHEET
+    // ==========================================
+
+    Dialog criarJanela(
+        String titulo,String subtitulo,View conteudo,
+        String textoAcao,Runnable acao
+    ) {
+        Dialog dialog = new Dialog(this);
+
+        LinearLayout raiz = new LinearLayout(this);
+        raiz.setOrientation(LinearLayout.VERTICAL);
+        raiz.setPadding(dp(20),dp(10),dp(20),dp(20));
+        raiz.setBackground(formaSuperior(fundo,28));
+
+        // Alça superior
+        LinearLayout centro = new LinearLayout(this);
+        centro.setGravity(Gravity.CENTER);
+        raiz.addView(centro);
+
+        View alca = new View(this);
+        alca.setBackground(forma(Color.rgb(110,132,160),10));
+        centro.addView(alca,new LinearLayout.LayoutParams(
+            dp(48),dp(5)
+        ));
+
+        View esp = new View(this);
+        raiz.addView(esp,new LinearLayout.LayoutParams(1,dp(17)));
+
+        TextView tituloView = texto(titulo,23,branco);
+        tituloView.setPadding(0,dp(5),0,dp(2));
+        raiz.addView(tituloView);
+
+        if(subtitulo != null && !subtitulo.isEmpty()) {
+            TextView sub = texto(subtitulo,12,cinza);
+            sub.setTypeface(null,Typeface.NORMAL);
+            raiz.addView(sub);
+        }
+
+        View esp2 = new View(this);
+        raiz.addView(esp2,new LinearLayout.LayoutParams(1,dp(13)));
+
+        if(conteudo != null) {
+            ScrollView scroll = new ScrollView(this);
+            scroll.setFillViewport(false);
+            scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+            scroll.addView(conteudo);
+            raiz.addView(scroll,new LinearLayout.LayoutParams(
+                -1,-2
+            ));
+        }
+
+        View esp3 = new View(this);
+        raiz.addView(esp3,new LinearLayout.LayoutParams(1,dp(12)));
+
+        if(textoAcao != null && !textoAcao.isEmpty()) {
+            Button principal = new Button(this);
+            principal.setText(textoAcao);
+            principal.setTextColor(branco);
+            principal.setTextSize(15);
+            principal.setAllCaps(false);
+            principal.setTypeface(null,Typeface.BOLD);
+            principal.setBackground(forma(verde,18));
+            principal.setMinHeight(dp(55));
+            raiz.addView(principal,new LinearLayout.LayoutParams(
+                -1,dp(55)
+            ));
+
+            principal.setOnClickListener(v -> {
+                if(acao != null) acao.run();
+            });
+        }
+
+        Button fechar = new Button(this);
+        fechar.setText("Cancelar / Fechar");
+        fechar.setTextColor(cinza);
+        fechar.setTextSize(14);
+        fechar.setAllCaps(false);
+        fechar.setBackgroundColor(Color.TRANSPARENT);
+        raiz.addView(fechar,new LinearLayout.LayoutParams(
+            -1,dp(48)
+        ));
+
+        fechar.setOnClickListener(v -> dialog.dismiss());
+
+        dialog.setContentView(raiz);
+        dialog.setCancelable(true);
+        dialog.setCanceledOnTouchOutside(true);
+
+        Window janela = dialog.getWindow();
+        if(janela != null) {
+            janela.setBackgroundDrawableResource(
+                android.R.color.transparent
+            );
+            janela.setDimAmount(0.68f);
+            janela.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            janela.setGravity(Gravity.BOTTOM);
+            janela.setLayout(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.WRAP_CONTENT
+            );
+        }
+
+        dialog.setOnShowListener(v -> {
+            Window w = dialog.getWindow();
+            if(w != null) {
+                w.setLayout(
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.WRAP_CONTENT
+                );
+            }
+
+            TranslateAnimation anim = new TranslateAnimation(
+                0,0,dp(500),0
+            );
+            anim.setDuration(280);
+            raiz.startAnimation(anim);
+        });
+
+        dialog.show();
+
+        if(janela != null) {
+            janela.setLayout(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.WRAP_CONTENT
+            );
+            janela.setGravity(Gravity.BOTTOM);
+        }
+
+        return dialog;
+    }
+
+    LinearLayout criarConteudo() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setPadding(0,dp(4),0,dp(4));
+        return l;
+    }
+
+    EditText campo(String dica,int tipo) {
+        EditText e = new EditText(this);
+        e.setHint(dica);
+        e.setTextColor(branco);
+        e.setHintTextColor(cinza);
+        e.setTextSize(15);
+        e.setSingleLine(true);
+        e.setInputType(tipo);
+        e.setPadding(dp(15),dp(12),dp(15),dp(12));
+        e.setBackground(formaBorda(card2,
+            Color.rgb(48,70,96),15));
 
         LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(-1,-2);
-        p.setMargins(0,dp(5),0,dp(5));
-
-        painel.addView(b,p);
-        b.setOnClickListener(v -> acao.run());
+            new LinearLayout.LayoutParams(-1,dp(57));
+        p.setMargins(0,dp(5),0,dp(9));
+        e.setLayoutParams(p);
+        return e;
     }
 
     Spinner criarSpinner(String[] itens) {
@@ -397,16 +642,10 @@ public class MainActivity extends Activity {
             android.R.layout.simple_spinner_dropdown_item
         );
         s.setAdapter(adapter);
+        s.setBackground(formaBorda(card2,
+            Color.rgb(48,70,96),15));
+        s.setPadding(dp(12),dp(5),dp(12),dp(5));
         return s;
-    }
-
-    EditText campo(String dica,int tipo) {
-        EditText e = new EditText(this);
-        e.setHint(dica);
-        e.setTextColor(branco);
-        e.setHintTextColor(cinza);
-        e.setInputType(tipo);
-        return e;
     }
 
     double lerValor(String valor) {
@@ -420,25 +659,41 @@ public class MainActivity extends Activity {
         return Double.parseDouble(raw);
     }
 
+    void mensagem(String msg) {
+        Toast.makeText(this,msg,Toast.LENGTH_SHORT).show();
+    }
+
+    // ==========================================
+    // RENDA MENSAL
+    // ==========================================
+
     void editarRendaMensal() {
+        LinearLayout layout = criarConteudo();
+
+        layout.addView(texto(
+            "Quanto você recebe por mês?",13,cinza
+        ));
+
         EditText valor = campo(
-            "Quanto você recebe por mês?",
+            "Ex.: 2500,00",
             InputType.TYPE_CLASS_NUMBER |
             InputType.TYPE_NUMBER_FLAG_DECIMAL
         );
+        layout.addView(valor);
 
         double atual = preferencias.getFloat("renda_mensal",0);
         if(atual > 0) valor.setText(String.valueOf(atual));
 
-        new AlertDialog.Builder(this)
-            .setTitle("Editar renda mensal")
-            .setMessage(
-                "Valor informativo. Não será lançado novamente como entrada."
-            )
-            .setView(valor)
-            .setPositiveButton("SALVAR",(d,w) -> {
+        criarJanela(
+            "Sua renda mensal",
+            "Atualize seu salário quando precisar.",
+            layout,
+            "SALVAR RENDA",
+            () -> {
                 try {
-                    double renda = lerValor(valor.getText().toString());
+                    double renda = lerValor(
+                        valor.getText().toString()
+                    );
                     if(renda < 0) throw new Exception();
 
                     preferencias.edit()
@@ -446,32 +701,33 @@ public class MainActivity extends Activity {
                         .apply();
 
                     atualizar();
-                    Toast.makeText(this,
-                        "Renda atualizada!",
-                        Toast.LENGTH_SHORT).show();
-
+                    mensagem("Renda atualizada!");
                 } catch(Exception e) {
-                    Toast.makeText(this,
-                        "Informe um valor válido.",
-                        Toast.LENGTH_SHORT).show();
+                    mensagem("Informe um valor válido.");
                 }
-            })
-            .setNegativeButton("CANCELAR",null)
-            .show();
+            }
+        );
     }
 
+    // ==========================================
+    // ENTRADAS E DESPESAS
+    // ==========================================
+
     void adicionar(boolean entrada) {
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(dp(10),dp(5),dp(10),dp(5));
+        LinearLayout layout = criarConteudo();
+
+        layout.addView(texto("Descrição",12,cinza));
 
         EditText descricao = campo(
-            "Descrição",InputType.TYPE_CLASS_TEXT
+            entrada ? "Ex.: Salário" : "Ex.: Compras do mês",
+            InputType.TYPE_CLASS_TEXT
         );
         layout.addView(descricao);
 
+        layout.addView(texto("Valor",12,cinza));
+
         EditText valor = campo(
-            "Valor em reais",
+            "R$ 0,00",
             InputType.TYPE_CLASS_NUMBER |
             InputType.TYPE_NUMBER_FLAG_DECIMAL
         );
@@ -480,19 +736,20 @@ public class MainActivity extends Activity {
         Spinner categoria = null;
 
         if(!entrada) {
-            layout.addView(texto(
-                "Escolha onde foi o gasto",13,cinza
-            ));
+            layout.addView(texto("Categoria do gasto",12,cinza));
             categoria = criarSpinner(categorias);
             layout.addView(categoria);
         }
 
         final Spinner seletor = categoria;
 
-        new AlertDialog.Builder(this)
-            .setTitle(entrada ? "Nova entrada":"Nova despesa")
-            .setView(layout)
-            .setPositiveButton("SALVAR",(d,w) -> {
+        criarJanela(
+            entrada ? "Adicionar receita":"Adicionar despesa",
+            entrada ? "Registre o dinheiro que entrou." :
+                "Escolha a categoria e registre seu gasto.",
+            layout,
+            entrada ? "SALVAR RECEITA":"SALVAR DESPESA",
+            () -> {
                 try {
                     double v = lerValor(valor.getText().toString());
                     if(v <= 0) throw new Exception();
@@ -507,47 +764,49 @@ public class MainActivity extends Activity {
 
                     banco.salvar(nome,v,entrada ? 1:0,cat);
                     atualizar();
-
-                    Toast.makeText(this,
-                        "Movimentação salva!",
-                        Toast.LENGTH_SHORT).show();
-
+                    mensagem("Movimentação salva!");
                 } catch(Exception e) {
-                    Toast.makeText(this,
-                        "Confira o valor informado.",
-                        Toast.LENGTH_SHORT).show();
+                    mensagem("Confira o valor informado.");
                 }
-            })
-            .setNegativeButton("CANCELAR",null)
-            .show();
+            }
+        );
     }
 
+    // ==========================================
+    // IMPREVISTOS
+    // ==========================================
+
     void adicionarImprevisto() {
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(dp(10),dp(5),dp(10),dp(5));
+        LinearLayout layout = criarConteudo();
+
+        layout.addView(texto("O que aconteceu?",12,cinza));
 
         EditText descricao = campo(
-            "O que aconteceu?",
+            "Descrição do imprevisto",
             InputType.TYPE_CLASS_TEXT
         );
         layout.addView(descricao);
 
+        layout.addView(texto("Valor do imprevisto",12,cinza));
+
         EditText valor = campo(
-            "Valor do imprevisto",
+            "R$ 0,00",
             InputType.TYPE_CLASS_NUMBER |
             InputType.TYPE_NUMBER_FLAG_DECIMAL
         );
         layout.addView(valor);
 
-        new AlertDialog.Builder(this)
-            .setTitle("Registrar imprevisto")
-            .setMessage("Esse valor será incluído nas despesas do mês.")
-            .setView(layout)
-            .setPositiveButton("SALVAR",(d,w) -> {
+        criarJanela(
+            "Novo imprevisto",
+            "Esse valor também será incluído nas despesas.",
+            layout,
+            "REGISTRAR IMPREVISTO",
+            () -> {
                 try {
                     String nome = descricao.getText().toString().trim();
-                    double quantia = lerValor(valor.getText().toString());
+                    double quantia = lerValor(
+                        valor.getText().toString()
+                    );
 
                     if(nome.isEmpty() || quantia <= 0) {
                         throw new Exception();
@@ -555,27 +814,16 @@ public class MainActivity extends Activity {
 
                     banco.salvar(nome,quantia,0,"Imprevistos");
                     atualizar();
-
-                    Toast.makeText(this,
-                        "Imprevisto registrado!",
-                        Toast.LENGTH_SHORT).show();
-
+                    mensagem("Imprevisto registrado!");
                 } catch(Exception e) {
-                    Toast.makeText(this,
-                        "Confira os dados informados.",
-                        Toast.LENGTH_SHORT).show();
+                    mensagem("Confira os dados informados.");
                 }
-            })
-            .setNegativeButton("CANCELAR",null)
-            .show();
+            }
+        );
     }
 
     void verImprevistos() {
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout lista = new LinearLayout(this);
-        lista.setOrientation(LinearLayout.VERTICAL);
-        lista.setPadding(dp(12),dp(8),dp(12),dp(8));
-        scroll.addView(lista);
+        LinearLayout lista = criarConteudo();
 
         Cursor c = banco.getReadableDatabase().rawQuery(
             "SELECT id,descricao,valor,data FROM movimentacoes " +
@@ -586,6 +834,9 @@ public class MainActivity extends Activity {
 
         double total = 0;
 
+        ArrayList<Integer> ids = new ArrayList<>();
+        ArrayList<String> nomes = new ArrayList<>();
+
         while(c.moveToNext()) {
             int id = c.getInt(0);
             String nome = c.getString(1);
@@ -593,6 +844,8 @@ public class MainActivity extends Activity {
             String data = c.getString(3);
 
             total += valor;
+            ids.add(id);
+            nomes.add(nome);
 
             LinearLayout item = criarCard();
             item.setPadding(dp(12),dp(10),dp(12),dp(10));
@@ -603,16 +856,17 @@ public class MainActivity extends Activity {
             lista.addView(item,p);
 
             item.addView(texto(nome,15,branco));
-            item.addView(texto(dinheiro(valor),15,vermelho));
-            item.addView(texto(data,11,cinza));
+            item.addView(texto(dinheiro(valor),16,vermelho));
+            item.addView(texto(data,10,cinza));
 
-            Button excluir = new Button(this);
-            excluir.setText("EXCLUIR IMPREVISTO");
-            excluir.setAllCaps(false);
+            Button excluir = botaoVisual("EXCLUIR IMPREVISTO");
             item.addView(excluir);
 
+            final int idFinal = id;
+            final String nomeFinal = nome;
+
             excluir.setOnClickListener(v ->
-                confirmarExclusao(id,nome)
+                confirmarExclusao(idFinal,nomeFinal)
             );
         }
 
@@ -626,69 +880,82 @@ public class MainActivity extends Activity {
         }
 
         TextView totalTexto = texto(
-            "TOTAL: "+dinheiro(total),17,roxo
+            "TOTAL DO MÊS: "+dinheiro(total),18,roxo
         );
-
         lista.addView(totalTexto,0);
 
-        new AlertDialog.Builder(this)
-            .setTitle("HISTÓRICO DE IMPREVISTOS")
-            .setView(scroll)
-            .setPositiveButton("FECHAR",null)
-            .show();
+        criarJanela(
+            "Histórico de imprevistos",
+            "Registros do mês atual.",
+            lista,
+            null,null
+        );
     }
 
     void confirmarExclusao(int id,String nome) {
-        new AlertDialog.Builder(this)
-            .setTitle("Excluir movimentação?")
-            .setMessage(
-                "Deseja realmente excluir \""+nome+"\"? Esta ação não pode ser desfeita."
-            )
-            .setPositiveButton("EXCLUIR",(d,w) -> {
+        LinearLayout layout = criarConteudo();
+        layout.addView(texto(
+            "Deseja realmente excluir \""+nome+"\"?",
+            14,branco
+        ));
+        layout.addView(texto(
+            "Esta ação não poderá ser desfeita.",
+            12,cinza
+        ));
+
+        criarJanela(
+            "Excluir movimentação?",
+            "Confirme antes de continuar.",
+            layout,
+            "SIM, EXCLUIR",
+            () -> {
                 banco.excluirMovimentacao(id);
                 atualizar();
-
-                Toast.makeText(this,
-                    "Movimentação excluída!",
-                    Toast.LENGTH_SHORT).show();
-
+                mensagem("Movimentação excluída!");
                 verImprevistos();
-            })
-            .setNegativeButton("CANCELAR",null)
-            .show();
+            }
+        );
     }
 
-    void cadastrarConta() {
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(dp(10),dp(5),dp(10),dp(5));
+    // ==========================================
+    // CONTAS A PAGAR
+    // ==========================================
 
+    void cadastrarConta() {
+        LinearLayout layout = criarConteudo();
+
+        layout.addView(texto("Nome da conta",12,cinza));
         EditText descricao = campo(
-            "Nome da conta",InputType.TYPE_CLASS_TEXT
+            "Ex.: Conta de luz",
+            InputType.TYPE_CLASS_TEXT
         );
         layout.addView(descricao);
 
+        layout.addView(texto("Valor",12,cinza));
         EditText valor = campo(
-            "Valor em reais",
+            "R$ 0,00",
             InputType.TYPE_CLASS_NUMBER |
             InputType.TYPE_NUMBER_FLAG_DECIMAL
         );
         layout.addView(valor);
 
+        layout.addView(texto("Data de vencimento",12,cinza));
         EditText vencimento = campo(
-            "Vencimento (DD/MM/AAAA)",
+            "DD/MM/AAAA",
             InputType.TYPE_CLASS_DATETIME
         );
         layout.addView(vencimento);
 
-        layout.addView(texto("Categoria da conta",13,cinza));
+        layout.addView(texto("Categoria",12,cinza));
         Spinner categoria = criarSpinner(categorias);
         layout.addView(categoria);
 
-        new AlertDialog.Builder(this)
-            .setTitle("Cadastrar conta")
-            .setView(layout)
-            .setPositiveButton("SALVAR",(d,w) -> {
+        criarJanela(
+            "Cadastrar conta",
+            "Adicione uma conta para acompanhar o vencimento.",
+            layout,
+            "SALVAR CONTA",
+            () -> {
                 try {
                     String nome = descricao.getText().toString().trim();
                     double v = lerValor(valor.getText().toString());
@@ -704,28 +971,16 @@ public class MainActivity extends Activity {
                     );
 
                     atualizar();
-
-                    Toast.makeText(this,
-                        "Conta cadastrada!",
-                        Toast.LENGTH_SHORT).show();
-
+                    mensagem("Conta cadastrada!");
                 } catch(Exception e) {
-                    Toast.makeText(this,
-                        "Confira os dados informados.",
-                        Toast.LENGTH_SHORT).show();
+                    mensagem("Confira os dados informados.");
                 }
-            })
-            .setNegativeButton("CANCELAR",null)
-            .show();
+            }
+        );
     }
 
     void verContas() {
-        ScrollView scroll = new ScrollView(this);
-
-        LinearLayout lista = new LinearLayout(this);
-        lista.setOrientation(LinearLayout.VERTICAL);
-        lista.setPadding(dp(12),dp(8),dp(12),dp(8));
-        scroll.addView(lista);
+        LinearLayout lista = criarConteudo();
 
         Cursor c = banco.getReadableDatabase().rawQuery(
             "SELECT id,descricao,valor,vencimento,pago,categoria " +
@@ -755,54 +1010,93 @@ public class MainActivity extends Activity {
             p.setMargins(0,dp(5),0,dp(5));
             lista.addView(item,p);
 
-            item.addView(texto(nome,15,branco));
+            item.addView(texto(nome,16,branco));
             item.addView(texto(
-                dinheiro(valor),14,pago == 1 ? verde:vermelho
+                dinheiro(valor),17,pago == 1 ? verde:vermelho
             ));
             item.addView(texto("Categoria: "+categoria,12,cinza));
             item.addView(texto("Vencimento: "+data,12,cinza));
 
             if(pago == 1) {
-                item.addView(texto("PAGA",12,verde));
+                item.addView(texto("✓ CONTA PAGA",12,verde));
             } else {
-                Button pagar = new Button(this);
-                pagar.setText("MARCAR COMO PAGA");
-                pagar.setTextSize(11);
-                pagar.setAllCaps(false);
+                Button pagar = botaoVisual("MARCAR COMO PAGA");
                 item.addView(pagar);
 
                 pagar.setOnClickListener(v -> {
-                    banco.pagarConta(id);
-                    atualizar();
-
-                    Toast.makeText(this,
-                        "Conta marcada como paga!",
-                        Toast.LENGTH_SHORT).show();
-
-                    verContas();
+                    confirmarPagamento(id,nome);
                 });
             }
         }
 
         c.close();
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("CONTAS A PAGAR")
-            .setView(scroll)
-            .setPositiveButton("FECHAR",null)
-            .setNeutralButton("＋ NOVA CONTA",null)
-            .create();
-
-        dialog.setOnShowListener(v -> {
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
-                .setOnClickListener(x -> {
-                    dialog.dismiss();
-                    cadastrarConta();
-                });
-        });
-
-        dialog.show();
+        criarJanela(
+            "Contas a pagar",
+            "Acompanhe as contas pendentes e pagas.",
+            lista,
+            "＋ CADASTRAR NOVA CONTA",
+            () -> cadastrarConta()
+        );
     }
+
+    void confirmarPagamento(int id,String nome) {
+        LinearLayout l = criarConteudo();
+        l.addView(texto(
+            "Confirmar pagamento de "+nome+"?",
+            14,branco
+        ));
+        l.addView(texto(
+            "O valor será lançado automaticamente nas despesas.",
+            12,cinza
+        ));
+
+        criarJanela(
+            "Marcar conta como paga",
+            "Confirme o pagamento.",
+            l,
+            "CONFIRMAR PAGAMENTO",
+            () -> {
+                banco.pagarConta(id);
+                atualizar();
+                mensagem("Conta marcada como paga!");
+                verContas();
+            }
+        );
+    }
+
+    // ==========================================
+    // RELATÓRIOS
+    // ==========================================
+
+    void abrirRelatorios() {
+        LinearLayout l = criarConteudo();
+
+        l.addView(texto("Resumo do mês",16,branco));
+        l.addView(texto(
+            "Receitas: "+entradasTexto.getText(),14,verde
+        ));
+        l.addView(texto(
+            "Despesas: "+despesasTexto.getText(),14,vermelho
+        ));
+        l.addView(texto(
+            "Saldo: "+saldoTexto.getText(),16,azul
+        ));
+        l.addView(texto(
+            "Imprevistos: "+imprevistosTexto.getText(),14,roxo
+        ));
+
+        criarJanela(
+            "Relatórios financeiros",
+            "Visão geral das movimentações do mês.",
+            l,
+            null,null
+        );
+    }
+
+    // ==========================================
+    // ATUALIZAÇÃO DOS VALORES
+    // ==========================================
 
     void atualizar() {
         SQLiteDatabase db = banco.getReadableDatabase();
@@ -830,6 +1124,14 @@ public class MainActivity extends Activity {
 
         double renda = preferencias.getFloat("renda_mensal",0);
         rendaTexto.setText(dinheiro(renda));
+
+        // Atualiza também os dois valores do cartão de resumo
+        View resumo = localizarResumo();
+        if(resumo != null && resumo.getTag() instanceof TextView[]) {
+            TextView[] t = (TextView[])resumo.getTag();
+            t[0].setText(dinheiro(entradas));
+            t[1].setText(dinheiro(despesas));
+        }
 
         Cursor imp = db.rawQuery(
             "SELECT SUM(valor) FROM movimentacoes " +
@@ -877,6 +1179,22 @@ public class MainActivity extends Activity {
         if(graficoCategorias != null) graficoCategorias.invalidate();
         if(graficoMensal != null) graficoMensal.invalidate();
     }
+
+    View localizarResumo() {
+        // Localiza o cartão que contém os textos de receitas e despesas.
+        for(int i=0;i<painel.getChildCount();i++) {
+            View v = painel.getChildAt(i);
+            if(v instanceof LinearLayout) {
+                Object tag = v.getTag();
+                if(tag instanceof TextView[]) return v;
+            }
+        }
+        return null;
+    }
+
+    // ==========================================
+    // ÚLTIMAS MOVIMENTAÇÕES
+    // ==========================================
 
     void atualizarHistorico() {
         SQLiteDatabase db = banco.getReadableDatabase();
@@ -938,10 +1256,7 @@ public class MainActivity extends Activity {
                 categoria == null ? "":categoria,11,cinza
             ));
 
-            Button excluir = new Button(this);
-            excluir.setText("EXCLUIR MOVIMENTAÇÃO");
-            excluir.setAllCaps(false);
-            excluir.setTextSize(11);
+            Button excluir = botaoVisual("EXCLUIR MOVIMENTAÇÃO");
             item.addView(excluir);
 
             excluir.setOnClickListener(v ->
@@ -953,22 +1268,32 @@ public class MainActivity extends Activity {
     }
 
     void confirmarExclusaoGeral(int id,String nome) {
-        new AlertDialog.Builder(this)
-            .setTitle("Excluir movimentação?")
-            .setMessage(
-                "Deseja excluir \""+nome+"\" permanentemente?"
-            )
-            .setPositiveButton("EXCLUIR",(d,w) -> {
+        LinearLayout l = criarConteudo();
+        l.addView(texto(
+            "Deseja excluir \""+nome+"\" permanentemente?",
+            14,branco
+        ));
+        l.addView(texto(
+            "Esta ação não poderá ser desfeita.",
+            12,cinza
+        ));
+
+        criarJanela(
+            "Excluir movimentação?",
+            "Confirme a exclusão.",
+            l,
+            "SIM, EXCLUIR",
+            () -> {
                 banco.excluirMovimentacao(id);
                 atualizar();
-
-                Toast.makeText(this,
-                    "Movimentação excluída!",
-                    Toast.LENGTH_SHORT).show();
-            })
-            .setNegativeButton("CANCELAR",null)
-            .show();
+                mensagem("Movimentação excluída!");
+            }
+        );
     }
+
+    // ==========================================
+    // GRÁFICO DE CATEGORIAS
+    // ==========================================
 
     class GraficoCategorias extends View {
         Paint tinta = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -992,7 +1317,8 @@ public class MainActivity extends Activity {
             );
 
             while(c.moveToNext()) {
-                nomes.add(c.isNull(0) ? "Outros gastos":c.getString(0));
+                nomes.add(c.isNull(0) ?
+                    "Outros gastos":c.getString(0));
                 valores.add(c.getDouble(1));
             }
             c.close();
@@ -1028,7 +1354,7 @@ public class MainActivity extends Activity {
                     nomes.get(i),inicio,y+dp(10),tinta
                 );
 
-                tinta.setColor(card);
+                tinta.setColor(card2);
                 canvas.drawRoundRect(
                     inicio,y+dp(16),
                     inicio+barraMax,y+dp(29),
@@ -1053,6 +1379,10 @@ public class MainActivity extends Activity {
             }
         }
     }
+
+    // ==========================================
+    // GRÁFICO DE EVOLUÇÃO MENSAL
+    // ==========================================
 
     class GraficoMensal extends View {
         Paint tinta = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1160,6 +1490,10 @@ public class MainActivity extends Activity {
             }
         }
     }
+
+    // ==========================================
+    // BANCO DE DADOS - MANTIDO NA VERSÃO 3
+    // ==========================================
 
     class Banco extends SQLiteOpenHelper {
 
