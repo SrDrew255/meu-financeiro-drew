@@ -465,7 +465,36 @@ public class MainActivity extends Activity {
         novoImprevisto.setBackground(forma(roxo,16));
         painel.addView(novoImprevisto);
         novoImprevisto.setOnClickListener(v -> adicionarImprevisto());
+
+        Button sairConta = botaoVisual("SAIR DA CONTA");
+        sairConta.setTextColor(vermelho);
+        painel.addView(sairConta);
+        sairConta.setOnClickListener(v -> confirmarSaida());
     }
+
+    private void confirmarSaida() {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Sair da conta")
+            .setMessage("Deseja realmente sair? Seus registros financeiros continuarão salvos neste aparelho.")
+            .setNegativeButton("CANCELAR", null)
+            .setPositiveButton("SAIR", (dialog, which) -> {
+                getSharedPreferences(
+                    "financeiro_auth", MODE_PRIVATE
+                ).edit().remove("logado").apply();
+
+                Intent intent = new Intent(
+                    MainActivity.this, AuthActivity.class
+                );
+                intent.addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK |
+                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+                );
+                startActivity(intent);
+                finish();
+            })
+            .show();
+    }
+
 void abrirAssistente() {
     LinearLayout tela = new LinearLayout(this);
     tela.setOrientation(LinearLayout.VERTICAL);
