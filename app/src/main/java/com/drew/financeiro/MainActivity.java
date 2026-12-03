@@ -1878,10 +1878,18 @@ String responderAssistente(String pergunta) {
 
             item.addView(linha);
 
-            linha.addView(texto(
+            TextView sinal = texto(
                 tipo == 1 ? "＋":"－",
-                22,tipo == 1 ? verde:vermelho
+                19,tipo == 1 ? verde:vermelho
+            );
+            sinal.setGravity(Gravity.CENTER);
+            sinal.setBackground(forma(
+                tipo == 1 ? Color.rgb(229,242,232):
+                    Color.rgb(250,235,232),18
             ));
+            LinearLayout.LayoutParams sinalP =
+                new LinearLayout.LayoutParams(dp(36),dp(36));
+            linha.addView(sinal,sinalP);
 
             TextView nomeTexto = texto(nome,14,branco);
 
@@ -1899,8 +1907,16 @@ String responderAssistente(String pergunta) {
                 categoria == null ? "":categoria,11,cinza
             ));
 
-            Button excluir = botaoVisual("EXCLUIR MOVIMENTAÇÃO");
-            item.addView(excluir);
+            Button excluir = botaoVisual("Excluir");
+            excluir.setTextSize(10);
+            excluir.setTextColor(vermelho);
+            excluir.setMinHeight(dp(34));
+            excluir.setPadding(dp(10),0,dp(10),0);
+            excluir.setBackground(forma(Color.rgb(250,235,232),12));
+            LinearLayout.LayoutParams excluirP =
+                new LinearLayout.LayoutParams(-2,dp(36));
+            excluirP.gravity = Gravity.RIGHT;
+            item.addView(excluir,excluirP);
 
             excluir.setOnClickListener(v ->
                 confirmarExclusaoGeral(id,nome)
