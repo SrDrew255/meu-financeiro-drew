@@ -323,9 +323,9 @@ public class MainActivity extends Activity {
 
         espaco(18);
 
-        painel.addView(texto("SEUS ENVELOPES",17,branco));
+        painel.addView(texto("CATEGORIAS DE GASTOS",17,branco));
         painel.addView(texto(
-            "Distribuição do que você já gastou por categoria",12,cinza
+            "Veja para onde seu dinheiro está indo neste mês",12,cinza
         ));
 
         LinearLayout envelopesCard = criarCard();
@@ -617,9 +617,19 @@ public class MainActivity extends Activity {
             topo.setOrientation(LinearLayout.HORIZONTAL);
             linha.addView(topo);
 
+            TextView posicao = texto(String.valueOf(i+1),10,verde);
+            posicao.setGravity(Gravity.CENTER);
+            posicao.setBackground(forma(Color.rgb(229,242,232),18));
+            LinearLayout.LayoutParams posicaoP =
+                new LinearLayout.LayoutParams(dp(26),dp(26));
+            posicaoP.setMargins(0,0,dp(8),0);
+            topo.addView(posicao,posicaoP);
+
             TextView nome = texto(nomes.get(i),13,branco);
             topo.addView(nome,new LinearLayout.LayoutParams(0,-2,1));
-            topo.addView(texto(dinheiro(valores.get(i)),12,verde));
+            TextView totalCategoria = texto(dinheiro(valores.get(i)),12,verde);
+            totalCategoria.setGravity(Gravity.CENTER_VERTICAL);
+            topo.addView(totalCategoria);
 
             FrameLayout trilho = new FrameLayout(this);
             trilho.setBackground(forma(card2,8));
@@ -947,8 +957,8 @@ String responderAssistente(String pergunta) {
     LinearLayout criarCard() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(formaBorda(card,Color.rgb(232,238,232),20));
-        c.setElevation(dp(2));
+        c.setBackground(formaBorda(card,Color.rgb(229,236,229),22));
+        c.setElevation(dp(1));
         return c;
     }
 
