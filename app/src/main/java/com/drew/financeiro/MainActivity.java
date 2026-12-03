@@ -183,65 +183,79 @@ public class MainActivity extends Activity {
         cabecalho.setOrientation(LinearLayout.HORIZONTAL);
         painel.addView(cabecalho);
 
-        TextView icone = texto("▥",34,verde);
-        cabecalho.addView(icone);
+        LinearLayout marca = new LinearLayout(this);
+        marca.setGravity(Gravity.CENTER);
+        marca.setBackground(formaBorda(Color.rgb(226,239,229),
+            Color.rgb(210,229,215),16));
+        cabecalho.addView(marca,new LinearLayout.LayoutParams(dp(48),dp(48)));
+
+        TextView icone = texto("DW",18,verde);
+        icone.setGravity(Gravity.CENTER);
+        marca.addView(icone);
 
         LinearLayout nomeApp = new LinearLayout(this);
         nomeApp.setOrientation(LinearLayout.VERTICAL);
 
         LinearLayout.LayoutParams nomeP =
             new LinearLayout.LayoutParams(0,-2,1);
-        nomeP.setMargins(dp(10),0,0,0);
+        nomeP.setMargins(dp(11),0,0,0);
         cabecalho.addView(nomeApp,nomeP);
 
-        nomeApp.addView(texto("Meu Financeiro",22,branco));
+        nomeApp.addView(texto("Meu Financeiro",20,branco));
         nomeApp.addView(texto("DREW • CONTROLE FINANCEIRO",10,cinza));
 
-        TextView config = texto("⚙",25,cinza);
+        TextView config = texto("⚙",24,cinza);
         config.setGravity(Gravity.CENTER);
-        cabecalho.addView(config);
+        config.setBackground(forma(card,14));
+        cabecalho.addView(config,new LinearLayout.LayoutParams(dp(44),dp(44)));
         config.setOnClickListener(v -> editarRendaMensal());
 
-        espaco(22);
+        espaco(18);
+        painel.addView(texto("SEU DINHEIRO, SOB CONTROLE",11,verde));
+        painel.addView(texto("Visão geral",23,branco));
+
+        espaco(12);
 
         LinearLayout saldoPrincipal = criarCard();
         ancoraInicio = saldoPrincipal;
         saldoPrincipal.setBackground(
-            formaBorda(Color.rgb(226,239,229),Color.rgb(210,229,215),25)
+            formaBorda(Color.rgb(28,75,54),Color.rgb(28,75,54),25)
         );
         saldoPrincipal.setPadding(
             dp(20),dp(16),dp(20),dp(18)
         );
         painel.addView(saldoPrincipal);
 
-        saldoPrincipal.addView(texto("DISPONÍVEL PARA GASTAR",12,verde));
-        disponivelTopoTexto = texto("R$ 0,00",32,verde);
+        saldoPrincipal.addView(texto("DISPONÍVEL PARA GASTAR",12,Color.rgb(190,225,199)));
+        disponivelTopoTexto = texto("R$ 0,00",32,Color.WHITE);
         disponivelTopoTexto.setPadding(dp(4),dp(2),dp(4),dp(9));
         saldoPrincipal.addView(disponivelTopoTexto);
 
         View linhaSaldo = new View(this);
-        linhaSaldo.setBackgroundColor(Color.rgb(205,224,210));
+        linhaSaldo.setBackgroundColor(Color.rgb(76,112,91));
         LinearLayout.LayoutParams linhaSaldoP =
             new LinearLayout.LayoutParams(-1,dp(1));
         linhaSaldoP.setMargins(0,dp(5),0,dp(9));
         saldoPrincipal.addView(linhaSaldo,linhaSaldoP);
 
-        saldoPrincipal.addView(texto("RENDA MENSAL",11,cinza));
-        rendaTopoTexto = texto("R$ 0,00",18,branco);
+        saldoPrincipal.addView(texto("RENDA MENSAL",11,Color.rgb(190,210,196)));
+        rendaTopoTexto = texto("R$ 0,00",18,Color.WHITE);
         saldoPrincipal.addView(rendaTopoTexto);
 
         ultimaRetiradaTexto = texto(
-            "Última despesa: nenhuma neste mês",11,cinza
+            "Última despesa: nenhuma neste mês",11,Color.rgb(205,220,210)
         );
         saldoPrincipal.addView(ultimaRetiradaTexto);
 
         Button editarSalarioTopo = botaoVisual("EDITAR RENDA");
+        editarSalarioTopo.setBackground(forma(Color.rgb(220,239,225),14));
+        editarSalarioTopo.setTextColor(Color.rgb(28,75,54));
         saldoPrincipal.addView(editarSalarioTopo);
         editarSalarioTopo.setOnClickListener(v -> editarRendaMensal());
 
         saldoPrincipal.addView(texto(
             mesNome.toUpperCase(new Locale("pt","BR")),
-            10,cinza
+            10,Color.rgb(190,210,196)
         ));
 
         espaco(14);
@@ -310,8 +324,6 @@ public class MainActivity extends Activity {
         listaCategorias = new LinearLayout(this);
         listaCategorias.setOrientation(LinearLayout.VERTICAL);
         envelopesCard.addView(listaCategorias);
-
-        espaco(20);
 
         espaco(20);
 
