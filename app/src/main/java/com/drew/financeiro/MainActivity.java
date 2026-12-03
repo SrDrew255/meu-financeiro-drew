@@ -421,6 +421,128 @@ public class MainActivity extends Activity {
         novoImprevisto.setOnClickListener(v -> adicionarImprevisto());
     }
 
+void abrirAssistente() {
+    LinearLayout conteudo = criarConteudo();
+
+    ScrollView rolagem = new ScrollView(this);
+    LinearLayout painelAssistente = criarConteudo();
+    painelAssistente.setPadding(dp(16), dp(12), dp(16), dp(20));
+    rolagem.addView(painelAssistente);
+
+    double receitas = 0;
+    double despesas = 0;
+    double salario = preferencias.getFloat("renda_mensal", 0);
+
+    Cursor c = banco.getReadableDatabase().rawQuery(
+        "SELECT " +
+        "SUM(CASE WHEN tipo=1 THEN valor ELSE 0 END), " +
+        "SUM(CASE WHEN tipo=0 THEN valor ELSE 0 END) " +
+        "FROM movimentacoes WHERE data LIKE ?",
+        new String[]{mesAtual + "%"}
+    );
+
+    if (c.moveToFirst()) {
+        receitas = c.isNull(0) ? 0 : c.getDouble(0);
+        despesas = c.isNull(1) ? 0 : c.getDouble(1);
+    }
+    c.close();
+
+    double resultado = receitas - despesas;
+    double restanteSalario = salario - despesas;
+
+    Calendar calendario = Calendar.getInstance();
+    int dia = calendario.get(Calendar.DAY_OF_MONTH);
+    int diasMes = calendario.getActualMaximum(Calendar.DAY_OF_MONTH);
+    double mediaDiaria = despesas / Math.max(dia, 1);
+    double previsaoDespesas = mediaDiaria * diasMes;
+    double previsaoSalario = salario - previsaoDespesas;
+
+    painelAssistente.addView(texto(
+        "✦ ANÁLISE FINANCEIRA",
+        19, verde
+    ));
+
+    espaco(12);
+
+    painelAssistente.addView(texto(
+        "Receitas: " + dinheiro(receitas),
+        15, branco
+    ));
+
+    painelAssistente.addView(texto(
+        "Despesas: " + dinheiro(despesas),
+        15, vermelho
+    ));
+
+    painelAssistente.addView(texto(
+        "Resultado das movimentações: " + dinheiro(resultado),
+        15, azul
+    ));
+
+    painelAssistente.addView(texto(
+        "Salário mensal: " + dinheiro(salario),
+        15, branco
+    ));
+
+    painelAssistente.addView(texto(
+        "Salário restante: " + dinheiro(restanteSalario),
+        15, verde
+    ));
+
+    espaco(20);
+
+    painelAssistente.addView(texto(
+        "PREVISÃO ATÉ O FIM DO MÊS",
+        16, branco
+    ));
+
+    painelAssistente.addView(texto(
+        "Despesas estimadas: " + dinheiro(previsaoDespesas),
+        14, cinza
+    ));
+
+    painelAssistente.addView(texto(
+        "Saldo estimado do salário: " + dinheiro(previsaoSalario),
+        14, previsaoSalario >= 0 ? verde : vermelho
+    ));
+
+    espaco(20);
+
+    painelAssistente.addView(texto(
+        "DICA DO ASSISTENTE",
+        16, branco
+    ));
+
+    String dica;
+
+    if (salario > 0 && despesas > salario) {
+        dica = "Atenção! Suas despesas já ultrapassaram o salário cadastrado. Revise seus gastos.";
+    } else if (despesas == 0) {
+        dica = "Ainda não há despesas registradas neste mês. Continue acompanhando suas movimentações.";
+    } else if (previsaoSalario < 0) {
+        dica = "Mantendo o ritmo atual de gastos, você poderá ultrapassar o salário até o fim do mês.";
+    } else {
+        dica = "Seu salário ainda está dentro do limite. Continue acompanhando as despesas para manter o controle.";
+    }
+
+    painelAssistente.addView(texto(dica, 14, verde));
+
+    espaco(12);
+
+    painelAssistente.addView(texto(
+        "Esta análise é feita localmente no aparelho. Os valores são apenas estimativas e nenhuma movimentação é alterada.",
+        12, cinza
+    ));
+
+    Dialog janela = criarJanela(
+        "Assistente Virtual DREW",
+        "Seu dinheiro sob controle",
+        rolagem,
+        "FECHAR",
+        null
+    );
+}
+
     void adicionarAtalho(
         LinearLayout linha,String simbolo,String nome,
         int cor,Runnable acao
