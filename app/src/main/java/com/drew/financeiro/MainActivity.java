@@ -621,10 +621,12 @@ public class MainActivity extends Activity {
             preenchimento.setBackground(forma(verde,8));
             trilho.addView(preenchimento,
                 new FrameLayout.LayoutParams(dp(8),-1,Gravity.LEFT));
+            final double valorBarra = valores.get(i);
+            final double maiorBarra = maior;
             trilho.post(() -> {
                 int larguraDisponivel = trilho.getWidth();
-                int larguraBarra = maior <= 0 ? 0 :
-                    (int)(larguraDisponivel * valores.get(i) / maior);
+                int larguraBarra = maiorBarra <= 0 ? 0 :
+                    (int)(larguraDisponivel * valorBarra / maiorBarra);
                 FrameLayout.LayoutParams barraP =
                     new FrameLayout.LayoutParams(
                         Math.min(larguraDisponivel,
