@@ -1043,3 +1043,436 @@ public class MainActivity extends Activity {
 
         h.close();
     }
+    class GraficoCategorias extends View {
+
+        Paint tinta = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        GraficoCategorias() {
+            super(MainActivity.this);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+
+            ArrayList<String> nomes = new ArrayList<>();
+            ArrayList<Double> valores = new ArrayList<>();
+
+            Cursor c = banco.getReadableDatabase().rawQuery(
+                "SELECT categoria, SUM(valor) " +
+                "FROM movimentacoes " +
+                "WHERE tipo=0 AND data LIKE ? " +
+                "GROUP BY categoria " +
+                "ORDER BY SUM(valor) DESC LIMIT 5",
+                new String[]{mesAtual + "%"}
+            );
+
+            while (c.moveToNext()) {
+                nomes.add(
+                    c.isNull(0)
+                        ? "Outros gastos"
+                        : c.getString(0)
+                );
+                valores.add(c.getDouble(1));
+            }
+
+            c.close();
+
+            float largura = getWidth();
+            float altura = getHeight();
+
+            if (nomes.size() == 0) {
+                tinta.setColor(cinza);
+                tinta.setTextSize(dp(13));
+
+                canvas.drawText(
+                    "Adicione despesas para visualizar o gráfico",
+                    dp(8),
+                    altura / 2,
+                    tinta
+                );
+
+                return;
+            }
+
+            double maior = valores.get(0);
+            if (maior <= 0) maior = 1;
+
+            float topo = dp(8);
+            float espaco = dp(45);
+            float inicio = dp(5);
+            float barraMax = largura - dp(115);
+
+            for (int i = 0; i < nomes.size(); i++) {
+                float y = topo + i * espaco;
+                double valor = valores.get(i);
+
+                tinta.setColor(branco);
+                tinta.setTextSize(dp(11));
+
+                canvas.drawText(
+                    nomes.get(i),
+                    inicio,
+                    y + dp(10),
+                    tinta
+                );
+
+                tinta.setColor(card);
+
+                canvas.drawRoundRect(
+                    inicio,
+                    y + dp(16),
+                    inicio + barraMax,
+                    y + dp(29),
+                    dp(6),
+                    dp(6),
+                    tinta
+                );
+
+                float tamanho =
+                    (float) (barraMax * valor / maior);
+
+                tinta.setColor(verde);
+
+                canvas.drawRoundRect(
+                    inicio,
+                    y + dp(16),
+                    inicio + tamanho,
+                    y + dp(29),
+                    dp(6),
+                    dp(6),
+                    tinta
+                );
+
+                tinta.setColor(branco);
+                tinta.setTextSize(dp(10));
+
+                canvas.drawText(
+                    dinheiro(valor),
+                    inicio + barraMax + dp(5),
+                    y + dp(27),
+                    tinta
+                );
+            }
+        }
+    }
+
+    class GraficoMensal extends View {
+
+        Paint tinta = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        GraficoMensal() {
+            super(MainActivity.this);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+
+            SQLiteDatabase db = banco.getReadableDatabase();
+
+            Calendar cal = Calendar.getInstance();
+            cal.set(Calendar.DAY_OF_MONTH, 1);
+
+            ArrayList<String> meses = new ArrayList<>();
+            ArrayList<Double> receitas = new ArrayList<>();
+            ArrayList<Double> despesas = new ArrayList<>();
+
+            SimpleDateFormat formatoMes =
+                new SimpleDateFormat(
+                    "yyyy-MM",
+                    Locale.getDefault()
+                );
+
+            SimpleDateFormat nomeMes =
+                new SimpleDateFormat(
+                    "MMM",
+                    new Locale("pt", "BR")
+                );
+
+            for (int i = 5; i >= 0; i--) {
+                Calendar item = (Calendar) cal.clone();
+                item.add(Calendar.MONTH, -i);
+
+                String chave = formatoMes.format(
+                    item.getTime()
+                );
+
+                meses.add(
+                    nomeMes.format(item.getTime())
+                );
+
+                Cursor c = db.rawQuery(
+                    "SELECT " +
+                    "SUM(CASE WHEN tipo=1 THEN valor ELSE 0 END), " +
+                    "SUM(CASE WHEN tipo=0 THEN valor ELSE 0 END) " +
+                    "FROM movimentacoes WHERE data LIKE ?",
+                    new String[]{chave + "%"}
+                );
+
+                double r = 0;
+                double d = 0;
+
+                if (c.moveToFirst()) {
+                    r = c.isNull(0) ? 0 : c.getDouble(0);
+                    d = c.isNull(1) ? 0 : c.getDouble(1);
+                }
+
+                c.close();
+
+                receitas.add(r);
+                despesas.add(d);
+            }
+
+            float largura = getWidth();
+            float altura = getHeight();
+
+            double maior = 1;
+
+            for (int i = 0; i < 6; i++) {
+                maior = Math.max(maior, receitas.get(i));
+                maior = Math.max(maior, despesas.get(i));
+            }
+
+            tinta.setColor(verde);
+            tinta.setTextSize(dp(11));
+
+            canvas.drawText(
+                "■ Receitas",
+                dp(5),
+                dp(14),
+                tinta
+            );
+
+            tinta.setColor(vermelho);
+
+            canvas.drawText(
+                "■ Despesas",
+                dp(105),
+                dp(14),
+                tinta
+            );
+
+            float base = altura - dp(30);
+            float topo = dp(30);
+            float alturaGrafico = base - topo;
+
+            float grupo = largura / 6f;
+            float barra = dp(10);
+
+            for (int i = 0; i < 6; i++) {
+                float centro = grupo * i + grupo / 2;
+
+                float hReceita =
+                    (float) (receitas.get(i) / maior)
+                    * alturaGrafico;
+
+                float hDespesa =
+                    (float) (despesas.get(i) / maior)
+                    * alturaGrafico;
+
+                tinta.setColor(verde);
+
+                canvas.drawRoundRect(
+                    centro - barra - dp(2),
+                    base - hReceita,
+                    centro - dp(2),
+                    base,
+                    dp(3),
+                    dp(3),
+                    tinta
+                );
+
+                tinta.setColor(vermelho);
+
+                canvas.drawRoundRect(
+                    centro + dp(2),
+                    base - hDespesa,
+                    centro + barra + dp(2),
+                    base,
+                    dp(3),
+                    dp(3),
+                    tinta
+                );
+
+                tinta.setColor(cinza);
+                tinta.setTextSize(dp(10));
+
+                String nome = meses.get(i);
+
+                float medida = tinta.measureText(nome);
+
+                canvas.drawText(
+                    nome,
+                    centro - medida / 2,
+                    altura - dp(8),
+                    tinta
+                );
+            }
+        }
+    }
+
+    class Banco extends SQLiteOpenHelper {
+
+        Banco() {
+            super(
+                MainActivity.this,
+                "financeiro_drew.db",
+                null,
+                3
+            );
+        }
+
+        @Override
+        public void onCreate(SQLiteDatabase db) {
+            db.execSQL(
+                "CREATE TABLE movimentacoes (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "descricao TEXT, " +
+                "valor REAL, " +
+                "tipo INTEGER, " +
+                "data TEXT, " +
+                "categoria TEXT)"
+            );
+
+            criarTabelaContas(db);
+        }
+
+        void criarTabelaContas(SQLiteDatabase db) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS contas (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "descricao TEXT, " +
+                "valor REAL, " +
+                "vencimento TEXT, " +
+                "pago INTEGER DEFAULT 0, " +
+                "categoria TEXT, " +
+                "data_pagamento TEXT)"
+            );
+        }
+
+        @Override
+        public void onUpgrade(
+            SQLiteDatabase db,
+            int antiga,
+            int nova
+        ) {
+            if (antiga < 2) {
+                db.execSQL(
+                    "ALTER TABLE movimentacoes " +
+                    "ADD COLUMN categoria TEXT " +
+                    "DEFAULT 'Outros gastos'"
+                );
+
+                criarTabelaContas(db);
+            }
+
+            if (antiga < 3) {
+                db.execSQL(
+                    "ALTER TABLE contas " +
+                    "ADD COLUMN data_pagamento TEXT"
+                );
+            }
+        }
+
+        void salvar(
+            String descricao,
+            double valor,
+            int tipo,
+            String categoria
+        ) {
+            ContentValues dados = new ContentValues();
+
+            dados.put("descricao", descricao);
+            dados.put("valor", valor);
+            dados.put("tipo", tipo);
+            dados.put("categoria", categoria);
+            dados.put("data", dataHoje());
+
+            getWritableDatabase().insert(
+                "movimentacoes",
+                null,
+                dados
+            );
+        }
+
+        void salvarConta(
+            String descricao,
+            double valor,
+            String vencimento,
+            String categoria
+        ) {
+            ContentValues dados = new ContentValues();
+
+            dados.put("descricao", descricao);
+            dados.put("valor", valor);
+            dados.put("vencimento", vencimento);
+            dados.put("pago", 0);
+            dados.put("categoria", categoria);
+
+            getWritableDatabase().insert(
+                "contas",
+                null,
+                dados
+            );
+        }
+
+        void pagarConta(int id) {
+            SQLiteDatabase db = getWritableDatabase();
+
+            db.beginTransaction();
+
+            try {
+                Cursor c = db.rawQuery(
+                    "SELECT descricao, valor, categoria " +
+                    "FROM contas WHERE id=? AND pago=0",
+                    new String[]{String.valueOf(id)}
+                );
+
+                if (c.moveToFirst()) {
+                    String descricao = c.getString(0);
+                    double valor = c.getDouble(1);
+                    String categoria = c.getString(2);
+
+                    ContentValues movimento =
+                        new ContentValues();
+
+                    movimento.put("descricao", descricao);
+                    movimento.put("valor", valor);
+                    movimento.put("tipo", 0);
+                    movimento.put("categoria", categoria);
+                    movimento.put("data", dataHoje());
+
+                    db.insert(
+                        "movimentacoes",
+                        null,
+                        movimento
+                    );
+
+                    ContentValues conta =
+                        new ContentValues();
+
+                    conta.put("pago", 1);
+                    conta.put(
+                        "data_pagamento",
+                        dataHoje()
+                    );
+
+                    db.update(
+                        "contas",
+                        conta,
+                        "id=? AND pago=0",
+                        new String[]{String.valueOf(id)}
+                    );
+                }
+
+                c.close();
+
+                db.setTransactionSuccessful();
+
+            } finally {
+                db.endTransaction();
+            }
+        }
+    }
+}
