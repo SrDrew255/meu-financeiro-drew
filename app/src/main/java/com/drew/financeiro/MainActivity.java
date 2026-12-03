@@ -271,7 +271,7 @@ public class MainActivity extends Activity {
 
         LinearLayout receitaCard = criarCard();
         receitaCard.setBackground(formaBorda(
-            Color.rgb(239,248,243),Color.rgb(218,237,226),20
+            Color.rgb(251,235,241),Color.rgb(239,207,220),20
         ));
         receitaCard.setPadding(dp(14),dp(14),dp(10),dp(14));
 
@@ -484,7 +484,7 @@ public class MainActivity extends Activity {
 
         LinearLayout pagaCard = criarCard();
         pagaCard.setBackground(formaBorda(
-            Color.rgb(239,248,243),Color.rgb(218,237,226),18
+            Color.rgb(251,235,241),Color.rgb(239,207,220),18
         ));
         pagaCard.setPadding(dp(12),dp(12),dp(12),dp(12));
 
