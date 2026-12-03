@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
             dp(28),dp(28),dp(28),dp(28),
             0,0,0,0
         });
-        f.setStroke(dp(1),Color.rgb(38,58,82));
+        f.setStroke(dp(1),Color.rgb(218,231,220));
         return f;
     }
 
@@ -619,14 +619,20 @@ public class MainActivity extends Activity {
 
             View preenchimento = new View(this);
             preenchimento.setBackground(forma(verde,8));
-            int largura = maior <= 0 ? 0 :
-                (int)(getResources().getDisplayMetrics().widthPixels *
-                valores.get(i) / maior);
-            FrameLayout.LayoutParams barraP =
-                new FrameLayout.LayoutParams(
-                    Math.max(dp(8),largura),-1,Gravity.LEFT
-                );
-            trilho.addView(preenchimento,barraP);
+            trilho.addView(preenchimento,
+                new FrameLayout.LayoutParams(dp(8),-1,Gravity.LEFT));
+            trilho.post(() -> {
+                int larguraDisponivel = trilho.getWidth();
+                int larguraBarra = maior <= 0 ? 0 :
+                    (int)(larguraDisponivel * valores.get(i) / maior);
+                FrameLayout.LayoutParams barraP =
+                    new FrameLayout.LayoutParams(
+                        Math.min(larguraDisponivel,
+                            Math.max(dp(8),larguraBarra)),
+                        -1,Gravity.LEFT
+                    );
+                preenchimento.setLayoutParams(barraP);
+            });
         }
     }
 
