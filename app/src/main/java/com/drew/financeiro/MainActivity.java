@@ -455,13 +455,134 @@ painel.addView(texto("RESUMO DO MÊS",19,branco));
         novoImprevisto.setOnClickListener(v -> adicionarImprevisto());
     }
 
+
 void abrirAssistente() {
-    LinearLayout conteudo = criarConteudo();
+    LinearLayout tela = new LinearLayout(this);
+    tela.setOrientation(LinearLayout.VERTICAL);
+    tela.setBackgroundColor(fundo);
+    tela.setPadding(dp(14),dp(12),dp(14),dp(12));
+
+    LinearLayout topo = new LinearLayout(this);
+    topo.setGravity(Gravity.CENTER_VERTICAL);
+    topo.setOrientation(LinearLayout.HORIZONTAL);
+
+    TextView titulo = texto("✦ DREW ASSISTENTE",18,verde);
+    topo.addView(titulo,new LinearLayout.LayoutParams(
+        0,dp(45),1
+    ));
+
+    Button voltar = botaoVisual("VOLTAR");
+    topo.addView(voltar);
+
+    tela.addView(topo);
+
+    TextView status = texto(
+        "Assistente financeiro offline • Disponível",
+        12,cinza
+    );
+    tela.addView(status);
+
+    espaco(10);
 
     ScrollView rolagem = new ScrollView(this);
-    LinearLayout painelAssistente = criarConteudo();
-    painelAssistente.setPadding(dp(16), dp(12), dp(16), dp(20));
-    rolagem.addView(painelAssistente);
+    LinearLayout mensagens = new LinearLayout(this);
+    mensagens.setOrientation(LinearLayout.VERTICAL);
+    rolagem.addView(mensagens);
+
+    LinearLayout.LayoutParams area = new LinearLayout.LayoutParams(
+        -1,0,1
+    );
+    tela.addView(rolagem,area);
+
+    TextView boasVindas = texto(
+        "Olá! Sou o Assistente DREW. 👋\n\n" +
+        "Posso ajudar você a entender suas finanças.\n\n" +
+        "Experimente perguntar:\n" +
+        "• Quanto gastei este mês?\n" +
+        "• Quanto sobrou do meu salário?\n" +
+        "• Qual foi meu maior gasto?\n" +
+        "• Como posso economizar?",
+        14,branco
+    );
+
+    boasVindas.setPadding(dp(14),dp(14),dp(14),dp(14));
+    boasVindas.setBackground(forma(card2,16));
+    mensagens.addView(boasVindas);
+
+    espaco(10);
+
+    LinearLayout entrada = new LinearLayout(this);
+    entrada.setOrientation(LinearLayout.HORIZONTAL);
+    entrada.setGravity(Gravity.CENTER_VERTICAL);
+
+    EditText campoMensagem = campo(
+        "Digite sua mensagem...",
+        InputType.TYPE_CLASS_TEXT |
+        InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+    );
+    entrada.addView(campoMensagem,new LinearLayout.LayoutParams(
+        0,dp(52),1
+    ));
+
+    Button enviar = botaoVisual("ENVIAR");
+    entrada.addView(enviar);
+
+    tela.addView(entrada);
+
+    Dialog janela = new Dialog(this);
+    janela.setContentView(tela);
+
+    Window w = janela.getWindow();
+    if(w != null) {
+        w.setBackgroundDrawableResource(android.R.color.transparent);
+        w.setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT
+        );
+    }
+
+    voltar.setOnClickListener(v -> janela.dismiss());
+
+    enviar.setOnClickListener(v -> {
+        String pergunta = campoMensagem.getText().toString().trim();
+
+        if(pergunta.isEmpty()) {
+            mensagem("Digite uma mensagem.");
+            return;
+        }
+
+        TextView usuario = texto("Você: " + pergunta,14,branco);
+        usuario.setPadding(dp(12),dp(12),dp(12),dp(12));
+        usuario.setBackground(forma(card2,14));
+        mensagens.addView(usuario);
+
+        String resposta = responderAssistente(pergunta);
+
+        TextView assistente = texto(
+            "DREW: " + resposta,14,verde
+        );
+        assistente.setPadding(dp(12),dp(12),dp(12),dp(12));
+        mensagens.addView(assistente);
+
+        espaco(8);
+
+        campoMensagem.setText("");
+        rolagem.post(() -> rolagem.fullScroll(View.FOCUS_DOWN));
+    });
+
+    janela.show();
+
+    if(janela.getWindow() != null) {
+        janela.getWindow().setBackgroundDrawableResource(
+            android.R.color.transparent
+        );
+        janela.getWindow().setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT
+        );
+    }
+}
+
 
     double receitas = 0;
     double despesas = 0;
