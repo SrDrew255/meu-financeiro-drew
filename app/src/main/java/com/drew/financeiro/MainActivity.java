@@ -6,6 +6,7 @@ import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
@@ -13,6 +14,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.content.ContentValues;
+import android.content.res.ColorStateList;
 import android.text.InputType;
 
 import java.text.NumberFormat;
@@ -22,15 +24,16 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
 
-    int fundo = Color.rgb(12, 14, 18);
-    int card = Color.rgb(25, 28, 35);
-    int dourado = Color.rgb(220, 180, 90);
+    int fundo = Color.rgb(12, 17, 24);
+    int card = Color.rgb(25, 35, 42);
     int verde = Color.rgb(0, 210, 125);
-    int vermelho = Color.rgb(240, 85, 85);
+    int vermelho = Color.rgb(240, 90, 100);
+    int branco = Color.WHITE;
+    int cinza = Color.rgb(155, 170, 180);
 
     LinearLayout painel;
+    LinearLayout historicoLista;
     TextView saldoTexto, entradasTexto, despesasTexto;
-    TextView historicoTexto;
 
     Banco banco;
 
@@ -40,9 +43,24 @@ public class MainActivity extends Activity {
         ).format(valor);
     }
 
+    int dp(int valor) {
+        return (int) (valor * getResources()
+            .getDisplayMetrics().density);
+    }
+
+    GradientDrawable fundoArredondado(int cor, int raio) {
+        GradientDrawable forma = new GradientDrawable();
+        forma.setColor(cor);
+        forma.setCornerRadius(dp(raio));
+        return forma;
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        getWindow().setStatusBarColor(fundo);
+        getWindow().setNavigationBarColor(fundo);
 
         banco = new Banco();
         montarTela();
@@ -51,60 +69,155 @@ public class MainActivity extends Activity {
 
     void montarTela() {
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
         scroll.setBackgroundColor(fundo);
 
         painel = new LinearLayout(this);
         painel.setOrientation(LinearLayout.VERTICAL);
-        painel.setPadding(24, 30, 24, 30);
+        painel.setPadding(dp(20), dp(22), dp(20), dp(30));
 
         scroll.addView(painel);
         setContentView(scroll);
 
-        TextView titulo = texto("MEU FINANCEIRO DREW", 25, dourado);
+        // CABEÇALHO
+
+        TextView titulo = texto("DREW FINANCE", 25, branco);
         titulo.setGravity(Gravity.CENTER);
         painel.addView(titulo);
 
-        TextView subtitulo = texto("CONTROLE FINANCEIRO INTELIGENTE", 12, Color.WHITE);
+        TextView subtitulo = texto(
+            "SEU CONTROLE FINANCEIRO",
+            11, cinza
+        );
         subtitulo.setGravity(Gravity.CENTER);
         painel.addView(subtitulo);
 
         espaco(25);
 
-        LinearLayout caixa = new LinearLayout(this);
-        caixa.setOrientation(LinearLayout.VERTICAL);
-        caixa.setPadding(20, 20, 20, 20);
-        caixa.setBackgroundColor(card);
+        // CARTÃO DE SALDO
+
+        LinearLayout caixa = criarCard();
+        caixa.setPadding(dp(20), dp(22), dp(20), dp(22));
+
         painel.addView(caixa);
 
-        TextView label = texto("SALDO TOTAL", 14, dourado);
+        TextView label = texto(
+            "SALDO DISPONÍVEL", 13, verde
+        );
         label.setGravity(Gravity.CENTER);
         caixa.addView(label);
 
-        saldoTexto = texto("R$ 0,00", 32, Color.WHITE);
+        saldoTexto = texto("R$ 0,00", 32, branco);
         saldoTexto.setGravity(Gravity.CENTER);
+        saldoTexto.setPadding(0, dp(10), 0, dp(5));
         caixa.addView(saldoTexto);
+
+        TextView legenda = texto(
+            "Resumo das suas movimentações",
+            12, cinza
+        );
+        legenda.setGravity(Gravity.CENTER);
+        caixa.addView(legenda);
 
         espaco(20);
 
-        entradasTexto = texto("ENTRADAS: R$ 0,00", 17, verde);
-        painel.addView(entradasTexto);
+        // ENTRADAS E DESPESAS
 
-        despesasTexto = texto("DESPESAS: R$ 0,00", 17, vermelho);
-        painel.addView(despesasTexto);
+        LinearLayout linha = new LinearLayout(this);
+        linha.setOrientation(LinearLayout.HORIZONTAL);
+
+        painel.addView(linha);
+
+        LinearLayout entradaCard = criarCard();
+        entradaCard.setPadding(dp(12), dp(15), dp(12), dp(15));
+
+        LinearLayout.LayoutParams entradaParams =
+            new LinearLayout.LayoutParams(0, -2, 1);
+
+        entradaParams.setMargins(0, 0, dp(7), 0);
+        linha.addView(entradaCard, entradaParams);
+
+        TextView entradaLabel = texto(
+            "↑ ENTRADAS", 12, verde
+        );
+        entradaCard.addView(entradaLabel);
+
+        entradasTexto = texto("R$ 0,00", 18, branco);
+        entradaCard.addView(entradasTexto);
+
+        LinearLayout despesaCard = criarCard();
+        despesaCard.setPadding(dp(12), dp(15), dp(12), dp(15));
+
+        LinearLayout.LayoutParams despesaParams =
+            new LinearLayout.LayoutParams(0, -2, 1);
+
+        despesaParams.setMargins(dp(7), 0, 0, 0);
+        linha.addView(despesaCard, despesaParams);
+
+        TextView despesaLabel = texto(
+            "↓ DESPESAS", 12, vermelho
+        );
+        despesaCard.addView(despesaLabel);
+
+        despesasTexto = texto("R$ 0,00", 18, branco);
+        despesaCard.addView(despesasTexto);
 
         espaco(25);
 
-        botao("＋  ADICIONAR ENTRADA", verde, () -> adicionar(true));
-        botao("－  ADICIONAR DESPESA", dourado, () -> adicionar(false));
-        botao("GASTOS DIÁRIOS", Color.WHITE, () -> adicionar(false));
+        // BOTÕES
+
+        botao(
+            "＋  ADICIONAR ENTRADA",
+            verde,
+            fundo,
+            () -> adicionar(true)
+        );
+
+        botao(
+            "－  ADICIONAR DESPESA",
+            card,
+            branco,
+            () -> adicionar(false)
+        );
+
+        botao(
+            "GASTOS DIÁRIOS",
+            card,
+            verde,
+            () -> adicionar(false)
+        );
 
         espaco(25);
 
-        TextView tituloHistorico = texto("ÚLTIMAS MOVIMENTAÇÕES", 18, dourado);
+        // HISTÓRICO
+
+        TextView tituloHistorico = texto(
+            "ÚLTIMAS MOVIMENTAÇÕES", 18, branco
+        );
         painel.addView(tituloHistorico);
 
-        historicoTexto = texto("Nenhuma movimentação registrada.", 14, Color.WHITE);
-        painel.addView(historicoTexto);
+        TextView descricaoHistorico = texto(
+            "Acompanhe suas entradas e despesas",
+            12, cinza
+        );
+        painel.addView(descricaoHistorico);
+
+        espaco(10);
+
+        historicoLista = new LinearLayout(this);
+        historicoLista.setOrientation(
+            LinearLayout.VERTICAL
+        );
+
+        painel.addView(historicoLista);
+    }
+
+    LinearLayout criarCard() {
+        LinearLayout caixa = new LinearLayout(this);
+        caixa.setOrientation(LinearLayout.VERTICAL);
+        caixa.setBackground(fundoArredondado(card, 18));
+        caixa.setElevation(dp(3));
+        return caixa;
     }
 
     TextView texto(String valor, int tamanho, int cor) {
@@ -113,33 +226,40 @@ public class MainActivity extends Activity {
         t.setTextSize(tamanho);
         t.setTextColor(cor);
         t.setTypeface(null, Typeface.BOLD);
-        t.setPadding(8, 12, 8, 12);
+        t.setPadding(dp(4), dp(7), dp(4), dp(7));
         return t;
     }
 
     void espaco(int altura) {
         View v = new View(this);
-        v.setLayoutParams(new LinearLayout.LayoutParams(
-            1, altura
-        ));
+        v.setLayoutParams(
+            new LinearLayout.LayoutParams(1, dp(altura))
+        );
         painel.addView(v);
     }
 
-    void botao(String nome, int cor, Runnable acao) {
+    void botao(
+        String nome,
+        int corFundo,
+        int corTexto,
+        Runnable acao
+    ) {
         Button b = new Button(this);
+
         b.setText(nome);
-        b.setTextColor(fundo);
+        b.setTextColor(corTexto);
         b.setTextSize(14);
+        b.setAllCaps(false);
         b.setTypeface(null, Typeface.BOLD);
-        b.setBackgroundTintList(
-            android.content.res.ColorStateList.valueOf(cor)
-        );
+        b.setBackground(fundoArredondado(corFundo, 14));
+        b.setPadding(dp(10), dp(9), dp(10), dp(9));
+        b.setMinHeight(dp(55));
 
         LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(
-                -1, -2
-            );
-        p.setMargins(0, 7, 0, 7);
+            new LinearLayout.LayoutParams(-1, -2);
+
+        p.setMargins(0, dp(6), 0, dp(6));
+
         painel.addView(b, p);
 
         b.setOnClickListener(v -> acao.run());
@@ -148,18 +268,18 @@ public class MainActivity extends Activity {
     void adicionar(boolean entrada) {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(10, 5, 10, 5);
+        layout.setPadding(dp(10), dp(5), dp(10), dp(5));
 
         EditText descricao = new EditText(this);
         descricao.setHint("Descrição (ex.: salário, mercado)");
-        descricao.setTextColor(Color.WHITE);
-        descricao.setHintTextColor(Color.GRAY);
+        descricao.setTextColor(branco);
+        descricao.setHintTextColor(cinza);
         layout.addView(descricao);
 
         EditText campo = new EditText(this);
         campo.setHint("Valor em reais");
-        campo.setTextColor(Color.WHITE);
-        campo.setHintTextColor(Color.GRAY);
+        campo.setTextColor(branco);
+        campo.setHintTextColor(cinza);
         campo.setInputType(
             InputType.TYPE_CLASS_NUMBER |
             InputType.TYPE_NUMBER_FLAG_DECIMAL
@@ -175,27 +295,46 @@ public class MainActivity extends Activity {
                     raw = raw.replace("R$", "").replace(" ", "");
 
                     if (raw.contains(",")) {
-                        raw = raw.replace(".", "").replace(",", ".");
+                        raw = raw.replace(".", "")
+                                 .replace(",", ".");
                     }
 
                     double valor = Double.parseDouble(raw);
 
                     if (valor <= 0) {
-                        Toast.makeText(this, "Informe um valor maior que zero", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(
+                            this,
+                            "Informe um valor maior que zero",
+                            Toast.LENGTH_SHORT
+                        ).show();
                         return;
                     }
 
-                    String nome = descricao.getText().toString().trim();
-                    if (nome.isEmpty()) nome = entrada ? "Entrada" : "Despesa";
+                    String nome = descricao.getText()
+                        .toString().trim();
 
-                    banco.salvar(nome, valor, entrada ? 1 : 0);
+                    if (nome.isEmpty()) {
+                        nome = entrada ? "Entrada" : "Despesa";
+                    }
+
+                    banco.salvar(
+                        nome, valor, entrada ? 1 : 0
+                    );
 
                     atualizar();
 
-                    Toast.makeText(this, "Movimentação salva!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(
+                        this,
+                        "Movimentação salva!",
+                        Toast.LENGTH_SHORT
+                    ).show();
 
                 } catch (Exception e) {
-                    Toast.makeText(this, "Digite um valor válido", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(
+                        this,
+                        "Digite um valor válido",
+                        Toast.LENGTH_SHORT
+                    ).show();
                 }
             })
             .setNegativeButton("CANCELAR", null)
@@ -219,44 +358,95 @@ public class MainActivity extends Activity {
             entradas = c.getDouble(0);
             despesas = c.getDouble(1);
         }
+
         c.close();
 
         saldoTexto.setText(dinheiro(entradas - despesas));
-        entradasTexto.setText("ENTRADAS: " + dinheiro(entradas));
-        despesasTexto.setText("DESPESAS: " + dinheiro(despesas));
+        entradasTexto.setText(dinheiro(entradas));
+        despesasTexto.setText(dinheiro(despesas));
 
         Cursor h = db.rawQuery(
-            "SELECT descricao, valor, tipo FROM movimentacoes ORDER BY id DESC LIMIT 10",
+            "SELECT descricao, valor, tipo " +
+            "FROM movimentacoes ORDER BY id DESC LIMIT 10",
             null
         );
 
-        StringBuilder lista = new StringBuilder();
+        historicoLista.removeAllViews();
+
+        if (h.getCount() == 0) {
+            TextView vazio = texto(
+                "Nenhuma movimentação registrada.",
+                14, cinza
+            );
+
+            LinearLayout caixaVazia = criarCard();
+            caixaVazia.setPadding(
+                dp(15), dp(15), dp(15), dp(15)
+            );
+            caixaVazia.addView(vazio);
+            historicoLista.addView(caixaVazia);
+        }
 
         while (h.moveToNext()) {
             String nome = h.getString(0);
             double valor = h.getDouble(1);
             int tipo = h.getInt(2);
 
-            lista.append(tipo == 1 ? "＋ " : "－ ");
-            lista.append(nome);
-            lista.append("\n");
-            lista.append(dinheiro(valor));
-            lista.append("\n\n");
+            LinearLayout item = criarCard();
+            item.setPadding(
+                dp(13), dp(9), dp(13), dp(9)
+            );
+
+            LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(-1, -2);
+
+            params.setMargins(0, dp(5), 0, dp(5));
+
+            historicoLista.addView(item, params);
+
+            LinearLayout linha = new LinearLayout(this);
+            linha.setOrientation(LinearLayout.HORIZONTAL);
+            linha.setGravity(Gravity.CENTER_VERTICAL);
+
+            item.addView(linha);
+
+            TextView simbolo = texto(
+                tipo == 1 ? "＋" : "－",
+                22,
+                tipo == 1 ? verde : vermelho
+            );
+
+            linha.addView(simbolo);
+
+            TextView nomeTexto = texto(nome, 14, branco);
+
+            LinearLayout.LayoutParams nomeParams =
+                new LinearLayout.LayoutParams(0, -2, 1);
+
+            nomeParams.setMargins(dp(8), 0, dp(5), 0);
+            linha.addView(nomeTexto, nomeParams);
+
+            TextView valorTexto = texto(
+                dinheiro(valor),
+                14,
+                tipo == 1 ? verde : vermelho
+            );
+
+            linha.addView(valorTexto);
         }
 
         h.close();
-
-        if (lista.length() == 0) {
-            historicoTexto.setText("Nenhuma movimentação registrada.");
-        } else {
-            historicoTexto.setText(lista.toString());
-        }
     }
 
     class Banco extends SQLiteOpenHelper {
 
         Banco() {
-            super(MainActivity.this, "financeiro_drew.db", null, 1);
+            super(
+                MainActivity.this,
+                "financeiro_drew.db",
+                null,
+                1
+            );
         }
 
         @Override
@@ -272,19 +462,33 @@ public class MainActivity extends Activity {
         }
 
         @Override
-        public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        public void onUpgrade(
+            SQLiteDatabase db,
+            int oldVersion,
+            int newVersion
+        ) {
         }
 
-        void salvar(String descricao, double valor, int tipo) {
+        void salvar(
+            String descricao,
+            double valor,
+            int tipo
+        ) {
             SQLiteDatabase db = getWritableDatabase();
 
             ContentValues dados = new ContentValues();
+
             dados.put("descricao", descricao);
             dados.put("valor", valor);
             dados.put("tipo", tipo);
-            dados.put("data", new SimpleDateFormat(
-                "yyyy-MM-dd HH:mm:ss", Locale.getDefault()
-            ).format(new Date()));
+
+            dados.put(
+                "data",
+                new SimpleDateFormat(
+                    "yyyy-MM-dd HH:mm:ss",
+                    Locale.getDefault()
+                ).format(new Date())
+            );
 
             db.insert("movimentacoes", null, dados);
         }
