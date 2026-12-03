@@ -1069,9 +1069,6 @@ String responderAssistente(String pergunta) {
                     if(nome.isEmpty()) {
                         nome = entrada ? "Entrada":"Despesa";
                     }
-                    if(nome.isEmpty()) {
-                        nome = entrada ? "Entrada":"Despesa";
-                    }
 
                     String cat = entrada ? "Entrada":
                         seletor.getSelectedItem().toString();
@@ -1916,7 +1913,6 @@ String responderAssistente(String pergunta) {
                 canvas.drawRoundRect(
                     centro+dp(2),base-hDespesa,
                     centro+barra+dp(2),base,dp(3),dp(3),tinta
-                );
                 );
 
                 tinta.setColor(cinza);
