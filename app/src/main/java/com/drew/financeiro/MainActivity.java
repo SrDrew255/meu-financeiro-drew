@@ -1,4 +1,3 @@
-
 package com.drew.financeiro;
 
 import android.app.Activity;
@@ -20,6 +19,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.content.ContentValues;
 import android.content.SharedPreferences;
+import android.content.Intent;
 import android.text.InputType;
 
 import java.text.NumberFormat;
@@ -111,6 +111,21 @@ public class MainActivity extends Activity {
     public void onCreate(Bundle estado) {
         super.onCreate(estado);
 
+        SharedPreferences sessao = getSharedPreferences(
+            "financeiro_auth",
+            MODE_PRIVATE
+        );
+
+        if (!sessao.getBoolean("logado", false)) {
+            Intent intent = new Intent(
+                MainActivity.this,
+                AuthActivity.class
+            );
+            startActivity(intent);
+            finish();
+            return;
+        }
+
         getWindow().setStatusBarColor(fundo);
         getWindow().setNavigationBarColor(fundo);
 
@@ -182,7 +197,6 @@ public class MainActivity extends Activity {
 
         espaco(22);
 
-        // Cartão principal: salário e valor disponível
         LinearLayout saldoPrincipal = criarCard();
         saldoPrincipal.setBackground(
             formaBorda(card,Color.rgb(35,55,78),25)
@@ -216,7 +230,6 @@ public class MainActivity extends Activity {
 
         espaco(14);
 
-        // Receitas e despesas
         LinearLayout linha = new LinearLayout(this);
         linha.setOrientation(LinearLayout.HORIZONTAL);
         painel.addView(linha);
@@ -269,41 +282,40 @@ public class MainActivity extends Activity {
 
         espaco(20);
 
-        
-espaco(20);
+        espaco(20);
 
-// ASSISTENTE VIRTUAL DREW
-LinearLayout assistenteCard = criarCard();
-assistenteCard.setOrientation(LinearLayout.VERTICAL);
-assistenteCard.setPadding(dp(15),dp(14),dp(15),dp(14));
-assistenteCard.setBackground(
-    formaBorda(Color.rgb(10,42,38),verde,18)
-);
-painel.addView(assistenteCard);
+        // ASSISTENTE VIRTUAL DREW
+        LinearLayout assistenteCard = criarCard();
+        assistenteCard.setOrientation(LinearLayout.VERTICAL);
+        assistenteCard.setPadding(dp(15),dp(14),dp(15),dp(14));
+        assistenteCard.setBackground(
+            formaBorda(Color.rgb(10,42,38),verde,18)
+        );
+        painel.addView(assistenteCard);
 
-assistenteCard.addView(texto(
-    "✦ ASSISTENTE VIRTUAL DREW",
-    16, verde
-));
+        assistenteCard.addView(texto(
+            "✦ ASSISTENTE VIRTUAL DREW",
+            16, verde
+        ));
 
-espaco(5);
+        espaco(5);
 
-assistenteCard.addView(texto(
-    "Analise seus gastos, veja previsões e receba dicas para cuidar melhor do seu dinheiro.",
-    13, cinza
-));
+        assistenteCard.addView(texto(
+            "Analise seus gastos, veja previsões e receba dicas para cuidar melhor do seu dinheiro.",
+            13, cinza
+        ));
 
-espaco(10);
+        espaco(10);
 
-Button abrirAssistenteBotao = botaoVisual("ABRIR ASSISTENTE");
-assistenteCard.addView(abrirAssistenteBotao);
+        Button abrirAssistenteBotao = botaoVisual("ABRIR ASSISTENTE");
+        assistenteCard.addView(abrirAssistenteBotao);
 
-abrirAssistenteBotao.setOnClickListener(v -> abrirAssistente());
+        abrirAssistenteBotao.setOnClickListener(v -> abrirAssistente());
 
-espaco(20);
+        espaco(20);
 
-// Resumo mensal
-painel.addView(texto("RESUMO DO MÊS",19,branco));
+        // Resumo mensal
+        painel.addView(texto("RESUMO DO MÊS",19,branco));
 
         painel.addView(texto(
             "Acompanhe suas movimentações",12,cinza
@@ -333,7 +345,6 @@ painel.addView(texto("RESUMO DO MÊS",19,branco));
         resumo.addView(editarRenda);
         editarRenda.setOnClickListener(v -> editarRendaMensal());
 
-        // Mantém os valores do resumo sincronizados
         resumo.setTag(new TextView[]{
             rendaResumo,despesaResumo
         });
@@ -455,8 +466,6 @@ painel.addView(texto("RESUMO DO MÊS",19,branco));
         painel.addView(novoImprevisto);
         novoImprevisto.setOnClickListener(v -> adicionarImprevisto());
     }
-
-    
 void abrirAssistente() {
     LinearLayout tela = new LinearLayout(this);
     tela.setOrientation(LinearLayout.VERTICAL);
@@ -981,52 +990,33 @@ String responderAssistente(String pergunta) {
 
         criarJanela(
             "Sua renda mensal",
-
-
             "Atualize seu salário quando precisar.",
-
             layout,
-
             "SALVAR RENDA",
-
             () -> {
-
                 try {
-
                     double renda = lerValor(
-
                         valor.getText().toString()
-
                     );
 
                     if(renda < 0) throw new Exception();
 
                     preferencias.edit()
-
                         .putFloat("renda_mensal",(float)renda)
-
                         .apply();
 
                     atualizar();
-
                     mensagem("Renda atualizada!");
 
                 } catch(Exception e) {
-
                     mensagem("Informe um valor válido.");
-
                 }
-
             }
-
         );
-
     }
 
     // ==========================================
-
     // ENTRADAS E DESPESAS
-
     // ==========================================
 
     void adicionar(boolean entrada) {
@@ -1036,11 +1026,8 @@ String responderAssistente(String pergunta) {
         layout.addView(texto("Descrição",12,cinza));
 
         EditText descricao = campo(
-
             entrada ? "Ex.: Salário" : "Ex.: Compras do mês",
-
             InputType.TYPE_CLASS_TEXT
-
         );
 
         layout.addView(descricao);
@@ -1048,13 +1035,9 @@ String responderAssistente(String pergunta) {
         layout.addView(texto("Valor",12,cinza));
 
         EditText valor = campo(
-
             "R$ 0,00",
-
             InputType.TYPE_CLASS_NUMBER |
-
             InputType.TYPE_NUMBER_FLAG_DECIMAL
-
         );
 
         layout.addView(valor);
@@ -1062,33 +1045,21 @@ String responderAssistente(String pergunta) {
         Spinner categoria = null;
 
         if(!entrada) {
-
             layout.addView(texto("Categoria do gasto",12,cinza));
-
             categoria = criarSpinner(categorias);
-
             layout.addView(categoria);
-
         }
 
         final Spinner seletor = categoria;
 
         criarJanela(
-
             entrada ? "Adicionar receita":"Adicionar despesa",
-
             entrada ? "Registre o dinheiro que entrou." :
-
                 "Escolha a categoria e registre seu gasto.",
-
             layout,
-
             entrada ? "SALVAR RECEITA":"SALVAR DESPESA",
-
             () -> {
-
                 try {
-
                     double v = lerValor(valor.getText().toString());
 
                     if(v <= 0) throw new Exception();
@@ -1096,13 +1067,13 @@ String responderAssistente(String pergunta) {
                     String nome = descricao.getText().toString().trim();
 
                     if(nome.isEmpty()) {
-
                         nome = entrada ? "Entrada":"Despesa";
-
+                    }
+                    if(nome.isEmpty()) {
+                        nome = entrada ? "Entrada":"Despesa";
                     }
 
                     String cat = entrada ? "Entrada":
-
                         seletor.getSelectedItem().toString();
 
                     banco.salvar(nome,v,entrada ? 1:0,cat);
@@ -1112,21 +1083,14 @@ String responderAssistente(String pergunta) {
                     mensagem("Movimentação salva!");
 
                 } catch(Exception e) {
-
                     mensagem("Confira o valor informado.");
-
                 }
-
             }
-
         );
-
     }
 
     // ==========================================
-
     // IMPREVISTOS
-
     // ==========================================
 
     void adicionarImprevisto() {
@@ -1136,11 +1100,8 @@ String responderAssistente(String pergunta) {
         layout.addView(texto("O que aconteceu?",12,cinza));
 
         EditText descricao = campo(
-
             "Descrição do imprevisto",
-
             InputType.TYPE_CLASS_TEXT
-
         );
 
         layout.addView(descricao);
@@ -1148,43 +1109,28 @@ String responderAssistente(String pergunta) {
         layout.addView(texto("Valor do imprevisto",12,cinza));
 
         EditText valor = campo(
-
             "R$ 0,00",
-
             InputType.TYPE_CLASS_NUMBER |
-
             InputType.TYPE_NUMBER_FLAG_DECIMAL
-
         );
 
         layout.addView(valor);
 
         criarJanela(
-
             "Novo imprevisto",
-
             "Esse valor também será incluído nas despesas.",
-
             layout,
-
             "REGISTRAR IMPREVISTO",
-
             () -> {
-
                 try {
-
                     String nome = descricao.getText().toString().trim();
 
                     double quantia = lerValor(
-
                         valor.getText().toString()
-
                     );
 
                     if(nome.isEmpty() || quantia <= 0) {
-
                         throw new Exception();
-
                     }
 
                     banco.salvar(nome,quantia,0,"Imprevistos");
@@ -1194,15 +1140,10 @@ String responderAssistente(String pergunta) {
                     mensagem("Imprevisto registrado!");
 
                 } catch(Exception e) {
-
                     mensagem("Confira os dados informados.");
-
                 }
-
             }
-
         );
-
     }
 
     void verImprevistos() {
@@ -1210,107 +1151,74 @@ String responderAssistente(String pergunta) {
         LinearLayout lista = criarConteudo();
 
         Cursor c = banco.getReadableDatabase().rawQuery(
-
             "SELECT id,descricao,valor,data FROM movimentacoes " +
-
             "WHERE tipo=0 AND categoria='Imprevistos' " +
-
             "AND data LIKE ? ORDER BY id DESC",
-
             new String[]{mesAtual+"%"}
-
         );
 
         double total = 0;
 
         ArrayList<Integer> ids = new ArrayList<>();
-
         ArrayList<String> nomes = new ArrayList<>();
 
         while(c.moveToNext()) {
 
             int id = c.getInt(0);
-
             String nome = c.getString(1);
-
             double valor = c.getDouble(2);
-
             String data = c.getString(3);
 
             total += valor;
 
             ids.add(id);
-
             nomes.add(nome);
 
             LinearLayout item = criarCard();
-
             item.setPadding(dp(12),dp(10),dp(12),dp(10));
 
             LinearLayout.LayoutParams p =
-
                 new LinearLayout.LayoutParams(-1,-2);
 
             p.setMargins(0,dp(5),0,dp(5));
-
             lista.addView(item,p);
 
             item.addView(texto(nome,15,branco));
-
             item.addView(texto(dinheiro(valor),16,vermelho));
-
             item.addView(texto(data,10,cinza));
 
             Button excluir = botaoVisual("EXCLUIR IMPREVISTO");
-
             item.addView(excluir);
 
             final int idFinal = id;
-
             final String nomeFinal = nome;
 
             excluir.setOnClickListener(v ->
-
                 confirmarExclusao(idFinal,nomeFinal)
-
             );
-
         }
 
         c.close();
 
         if(lista.getChildCount() == 0) {
-
             lista.addView(texto(
-
                 "Nenhum imprevisto registrado neste mês.",
-
                 14,cinza
-
             ));
-
         }
 
         TextView totalTexto = texto(
-
             "TOTAL DO MÊS: "+dinheiro(total),18,roxo
-
         );
 
         lista.addView(totalTexto,0);
 
         criarJanela(
-
             "Histórico de imprevistos",
-
             "Registros do mês atual.",
-
             lista,
-
             null,null
-
         );
-
     }
 
     void confirmarExclusao(int id,String nome) {
@@ -1318,51 +1226,31 @@ String responderAssistente(String pergunta) {
         LinearLayout layout = criarConteudo();
 
         layout.addView(texto(
-
             "Deseja realmente excluir \""+nome+"\"?",
-
             14,branco
-
         ));
 
         layout.addView(texto(
-
             "Esta ação não poderá ser desfeita.",
-
             12,cinza
-
         ));
 
         criarJanela(
-
             "Excluir movimentação?",
-
             "Confirme antes de continuar.",
-
             layout,
-
             "SIM, EXCLUIR",
-
             () -> {
-
                 banco.excluirMovimentacao(id);
-
                 atualizar();
-
                 mensagem("Movimentação excluída!");
-
                 verImprevistos();
-
             }
-
         );
-
     }
 
     // ==========================================
-
     // CONTAS A PAGAR
-
     // ==========================================
 
     void cadastrarConta() {
@@ -1372,11 +1260,8 @@ String responderAssistente(String pergunta) {
         layout.addView(texto("Nome da conta",12,cinza));
 
         EditText descricao = campo(
-
             "Ex.: Conta de luz",
-
             InputType.TYPE_CLASS_TEXT
-
         );
 
         layout.addView(descricao);
@@ -1384,13 +1269,9 @@ String responderAssistente(String pergunta) {
         layout.addView(texto("Valor",12,cinza));
 
         EditText valor = campo(
-
             "R$ 0,00",
-
             InputType.TYPE_CLASS_NUMBER |
-
             InputType.TYPE_NUMBER_FLAG_DECIMAL
-
         );
 
         layout.addView(valor);
@@ -1398,11 +1279,8 @@ String responderAssistente(String pergunta) {
         layout.addView(texto("Data de vencimento",12,cinza));
 
         EditText vencimento = campo(
-
             "DD/MM/AAAA",
-
             InputType.TYPE_CLASS_DATETIME
-
         );
 
         layout.addView(vencimento);
@@ -1410,23 +1288,15 @@ String responderAssistente(String pergunta) {
         layout.addView(texto("Categoria",12,cinza));
 
         Spinner categoria = criarSpinner(categorias);
-
         layout.addView(categoria);
 
         criarJanela(
-
             "Cadastrar conta",
-
             "Adicione uma conta para acompanhar o vencimento.",
-
             layout,
-
             "SALVAR CONTA",
-
             () -> {
-
                 try {
-
                     String nome = descricao.getText().toString().trim();
 
                     double v = lerValor(valor.getText().toString());
@@ -1434,17 +1304,12 @@ String responderAssistente(String pergunta) {
                     String data = vencimento.getText().toString().trim();
 
                     if(nome.isEmpty() || v <= 0 || data.isEmpty()) {
-
                         throw new Exception();
-
                     }
 
                     banco.salvarConta(
-
                         nome,v,data,
-
                         categoria.getSelectedItem().toString()
-
                     );
 
                     atualizar();
@@ -1452,15 +1317,10 @@ String responderAssistente(String pergunta) {
                     mensagem("Conta cadastrada!");
 
                 } catch(Exception e) {
-
                     mensagem("Confira os dados informados.");
-
                 }
-
             }
-
         );
-
     }
 
     void verContas() {
@@ -1468,99 +1328,65 @@ String responderAssistente(String pergunta) {
         LinearLayout lista = criarConteudo();
 
         Cursor c = banco.getReadableDatabase().rawQuery(
-
             "SELECT id,descricao,valor,vencimento,pago,categoria " +
-
             "FROM contas ORDER BY pago ASC,id DESC",
-
             null
-
         );
 
         if(c.getCount() == 0) {
-
             lista.addView(texto(
-
                 "Nenhuma conta cadastrada.",14,cinza
-
             ));
-
         }
 
         while(c.moveToNext()) {
 
             int id = c.getInt(0);
-
             String nome = c.getString(1);
-
             double valor = c.getDouble(2);
-
             String data = c.getString(3);
-
             int pago = c.getInt(4);
-
             String categoria = c.getString(5);
 
             LinearLayout item = criarCard();
-
             item.setPadding(dp(12),dp(10),dp(12),dp(10));
 
             LinearLayout.LayoutParams p =
-
                 new LinearLayout.LayoutParams(-1,-2);
 
             p.setMargins(0,dp(5),0,dp(5));
-
             lista.addView(item,p);
 
             item.addView(texto(nome,16,branco));
 
             item.addView(texto(
-
                 dinheiro(valor),17,pago == 1 ? verde:vermelho
-
             ));
 
             item.addView(texto("Categoria: "+categoria,12,cinza));
-
             item.addView(texto("Vencimento: "+data,12,cinza));
 
             if(pago == 1) {
-
                 item.addView(texto("✓ CONTA PAGA",12,verde));
-
             } else {
-
                 Button pagar = botaoVisual("MARCAR COMO PAGA");
-
                 item.addView(pagar);
 
                 pagar.setOnClickListener(v -> {
-
                     confirmarPagamento(id,nome);
-
                 });
-
             }
-
         }
 
         c.close();
 
         criarJanela(
-
             "Contas a pagar",
-
             "Acompanhe as contas pendentes e pagas.",
-
             lista,
-
             "＋ CADASTRAR NOVA CONTA",
-
             () -> cadastrarConta()
-
         );
-
     }
 
     void confirmarPagamento(int id,String nome) {
@@ -1568,51 +1394,31 @@ String responderAssistente(String pergunta) {
         LinearLayout l = criarConteudo();
 
         l.addView(texto(
-
             "Confirmar pagamento de "+nome+"?",
-
             14,branco
-
         ));
 
         l.addView(texto(
-
             "O valor será lançado automaticamente nas despesas.",
-
             12,cinza
-
         ));
 
         criarJanela(
-
             "Marcar conta como paga",
-
             "Confirme o pagamento.",
-
             l,
-
             "CONFIRMAR PAGAMENTO",
-
             () -> {
-
                 banco.pagarConta(id);
-
                 atualizar();
-
                 mensagem("Conta marcada como paga!");
-
                 verContas();
-
             }
-
         );
-
     }
 
     // ==========================================
-
     // RELATÓRIOS
-
     // ==========================================
 
     void abrirRelatorios() {
@@ -1622,47 +1428,31 @@ String responderAssistente(String pergunta) {
         l.addView(texto("Resumo do mês",16,branco));
 
         l.addView(texto(
-
             "Receitas: "+entradasTexto.getText(),14,verde
-
         ));
 
         l.addView(texto(
-
             "Despesas: "+despesasTexto.getText(),14,vermelho
-
         ));
 
         l.addView(texto(
-
             "Saldo: "+saldoTexto.getText(),16,azul
-
         ));
 
         l.addView(texto(
-
             "Imprevistos: "+imprevistosTexto.getText(),14,roxo
-
         ));
 
         criarJanela(
-
             "Relatórios financeiros",
-
             "Visão geral das movimentações do mês.",
-
             l,
-
             null,null
-
         );
-
     }
 
     // ==========================================
-
     // ATUALIZAÇÃO DOS VALORES
-
     // ==========================================
 
     void atualizar() {
@@ -1670,97 +1460,66 @@ String responderAssistente(String pergunta) {
         SQLiteDatabase db = banco.getReadableDatabase();
 
         Cursor c = db.rawQuery(
-
             "SELECT " +
-
             "SUM(CASE WHEN tipo=1 THEN valor ELSE 0 END)," +
-
             "SUM(CASE WHEN tipo=0 THEN valor ELSE 0 END) " +
-
             "FROM movimentacoes WHERE data LIKE ?",
-
             new String[]{mesAtual+"%"}
-
         );
 
         double entradas = 0, despesas = 0;
 
         if(c.moveToFirst()) {
-
             entradas = c.isNull(0) ? 0:c.getDouble(0);
-
             despesas = c.isNull(1) ? 0:c.getDouble(1);
-
         }
 
         c.close();
 
         totalDespesasTexto.setText(dinheiro(despesas));
-
         entradasTexto.setText(dinheiro(entradas));
-
         despesasTexto.setText(dinheiro(despesas));
 
         double renda = preferencias.getFloat("renda_mensal",0);
-
         double disponivel = renda - despesas;
 
         rendaTopoTexto.setText(dinheiro(renda));
-
         disponivelTopoTexto.setText(dinheiro(disponivel));
-
         rendaTexto.setText(dinheiro(renda));
 
         saldoTexto.setText(dinheiro(entradas-despesas));
 
         Cursor ultima = db.rawQuery(
-
             "SELECT data FROM movimentacoes " +
-
             "WHERE tipo=0 AND data LIKE ? " +
-
             "ORDER BY data DESC LIMIT 1",
-
             new String[]{mesAtual+"%"}
-
         );
 
         if(ultima.moveToFirst() && !ultima.isNull(0)) {
 
             String dataCompleta = ultima.getString(0);
-
             String dataFormatada = dataCompleta;
 
             try {
-
                 Date data = new SimpleDateFormat(
-
                     "yyyy-MM-dd",Locale.getDefault()
-
                 ).parse(dataCompleta.substring(0,10));
 
                 dataFormatada = new SimpleDateFormat(
-
                     "dd/MM/yyyy",new Locale("pt","BR")
-
                 ).format(data);
 
             } catch(Exception erro) { }
 
             ultimaRetiradaTexto.setText(
-
                 "Última despesa: "+dataFormatada
-
             );
 
         } else {
-
             ultimaRetiradaTexto.setText(
-
                 "Última despesa: nenhuma neste mês"
-
             );
-
         }
 
         ultima.close();
@@ -1770,47 +1529,39 @@ String responderAssistente(String pergunta) {
         View resumo = localizarResumo();
 
         if(resumo != null && resumo.getTag() instanceof TextView[]) {
-
             TextView[] t = (TextView[])resumo.getTag();
-
             t[0].setText(dinheiro(entradas));
-
             t[1].setText(dinheiro(despesas));
-
         }
 
         Cursor imp = db.rawQuery(
-
             "SELECT SUM(valor) FROM movimentacoes " +
-
             "WHERE tipo=0 AND categoria='Imprevistos' " +
-
             "AND data LIKE ?",
-
             new String[]{mesAtual+"%"}
-
         );
 
         double totalImp = 0;
 
         if(imp.moveToFirst() && !imp.isNull(0)) {
-
             totalImp = imp.getDouble(0);
-
         }
 
         imp.close();
 
         imprevistosTexto.setText(dinheiro(totalImp));
+
         Cursor pend = db.rawQuery(
             "SELECT SUM(valor) FROM contas WHERE pago=0",
             null
         );
 
         double pendentes = 0;
+
         if(pend.moveToFirst() && !pend.isNull(0)) {
             pendentes = pend.getDouble(0);
         }
+
         pend.close();
 
         Cursor pag = db.rawQuery(
@@ -1820,9 +1571,11 @@ String responderAssistente(String pergunta) {
         );
 
         double pagas = 0;
+
         if(pag.moveToFirst() && !pag.isNull(0)) {
             pagas = pag.getDouble(0);
         }
+
         pag.close();
 
         pendentesTexto.setText(dinheiro(pendentes));
@@ -1838,11 +1591,14 @@ String responderAssistente(String pergunta) {
         // Localiza o cartão que contém os textos de receitas e despesas.
         for(int i=0;i<painel.getChildCount();i++) {
             View v = painel.getChildAt(i);
+
             if(v instanceof LinearLayout) {
                 Object tag = v.getTag();
+
                 if(tag instanceof TextView[]) return v;
             }
         }
+
         return null;
     }
 
@@ -1851,6 +1607,7 @@ String responderAssistente(String pergunta) {
     // ==========================================
 
     void atualizarHistorico() {
+
         SQLiteDatabase db = banco.getReadableDatabase();
 
         Cursor h = db.rawQuery(
@@ -1862,15 +1619,19 @@ String responderAssistente(String pergunta) {
         historicoLista.removeAllViews();
 
         if(h.getCount() == 0) {
+
             LinearLayout vazio = criarCard();
             vazio.setPadding(dp(12),dp(12),dp(12),dp(12));
+
             vazio.addView(texto(
                 "Nenhuma movimentação registrada.",14,cinza
             ));
+
             historicoLista.addView(vazio);
         }
 
         while(h.moveToNext()) {
+
             int id = h.getInt(0);
             String nome = h.getString(1);
             double valor = h.getDouble(2);
@@ -1882,12 +1643,14 @@ String responderAssistente(String pergunta) {
 
             LinearLayout.LayoutParams p =
                 new LinearLayout.LayoutParams(-1,-2);
+
             p.setMargins(0,dp(4),0,dp(4));
             historicoLista.addView(item,p);
 
             LinearLayout linha = new LinearLayout(this);
             linha.setGravity(Gravity.CENTER_VERTICAL);
             linha.setOrientation(LinearLayout.HORIZONTAL);
+
             item.addView(linha);
 
             linha.addView(texto(
@@ -1899,6 +1662,7 @@ String responderAssistente(String pergunta) {
 
             LinearLayout.LayoutParams np =
                 new LinearLayout.LayoutParams(0,-2,1);
+
             np.setMargins(dp(8),0,dp(5),0);
             linha.addView(nomeTexto,np);
 
@@ -1922,11 +1686,14 @@ String responderAssistente(String pergunta) {
     }
 
     void confirmarExclusaoGeral(int id,String nome) {
+
         LinearLayout l = criarConteudo();
+
         l.addView(texto(
             "Deseja excluir \""+nome+"\" permanentemente?",
             14,branco
         ));
+
         l.addView(texto(
             "Esta ação não poderá ser desfeita.",
             12,cinza
@@ -1950,6 +1717,7 @@ String responderAssistente(String pergunta) {
     // ==========================================
 
     class GraficoCategorias extends View {
+
         Paint tinta = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         GraficoCategorias() {
@@ -1973,8 +1741,10 @@ String responderAssistente(String pergunta) {
             while(c.moveToNext()) {
                 nomes.add(c.isNull(0) ?
                     "Outros gastos":c.getString(0));
+
                 valores.add(c.getDouble(1));
             }
+
             c.close();
 
             float largura = getWidth();
@@ -1983,10 +1753,12 @@ String responderAssistente(String pergunta) {
             if(nomes.size() == 0) {
                 tinta.setColor(cinza);
                 tinta.setTextSize(dp(13));
+
                 canvas.drawText(
                     "Adicione despesas para visualizar o gráfico",
                     dp(8),altura/2,tinta
                 );
+
                 return;
             }
 
@@ -1999,16 +1771,19 @@ String responderAssistente(String pergunta) {
             float barraMax = largura-dp(115);
 
             for(int i=0;i<nomes.size();i++) {
+
                 float y = topo+i*espaco;
                 double valor = valores.get(i);
 
                 tinta.setColor(branco);
                 tinta.setTextSize(dp(11));
+
                 canvas.drawText(
                     nomes.get(i),inicio,y+dp(10),tinta
                 );
 
                 tinta.setColor(card2);
+
                 canvas.drawRoundRect(
                     inicio,y+dp(16),
                     inicio+barraMax,y+dp(29),
@@ -2018,6 +1793,7 @@ String responderAssistente(String pergunta) {
                 float tamanho = (float)(barraMax*valor/maior);
 
                 tinta.setColor(verde);
+
                 canvas.drawRoundRect(
                     inicio,y+dp(16),
                     inicio+tamanho,y+dp(29),
@@ -2026,6 +1802,7 @@ String responderAssistente(String pergunta) {
 
                 tinta.setColor(branco);
                 tinta.setTextSize(dp(10));
+
                 canvas.drawText(
                     dinheiro(valor),
                     inicio+barraMax+dp(5),y+dp(27),tinta
@@ -2039,6 +1816,7 @@ String responderAssistente(String pergunta) {
     // ==========================================
 
     class GraficoMensal extends View {
+
         Paint tinta = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         GraficoMensal() {
@@ -2050,6 +1828,7 @@ String responderAssistente(String pergunta) {
             super.onDraw(canvas);
 
             SQLiteDatabase db = banco.getReadableDatabase();
+
             Calendar cal = Calendar.getInstance();
             cal.set(Calendar.DAY_OF_MONTH,1);
 
@@ -2064,6 +1843,7 @@ String responderAssistente(String pergunta) {
                 new SimpleDateFormat("MMM",new Locale("pt","BR"));
 
             for(int i=5;i>=0;i--) {
+
                 Calendar item = (Calendar)cal.clone();
                 item.add(Calendar.MONTH,-i);
 
@@ -2079,10 +1859,12 @@ String responderAssistente(String pergunta) {
                 );
 
                 double r=0,d=0;
+
                 if(c.moveToFirst()) {
                     r = c.isNull(0)?0:c.getDouble(0);
                     d = c.isNull(1)?0:c.getDouble(1);
                 }
+
                 c.close();
 
                 receitas.add(r);
@@ -2091,6 +1873,7 @@ String responderAssistente(String pergunta) {
 
             float largura = getWidth();
             float altura = getHeight();
+
             double maior = 1;
 
             for(int i=0;i<6;i++) {
@@ -2112,24 +1895,28 @@ String responderAssistente(String pergunta) {
             float barra = dp(10);
 
             for(int i=0;i<6;i++) {
+
                 float centro = grupo*i+grupo/2;
 
                 float hReceita =
                     (float)(receitas.get(i)/maior)*alturaGrafico;
+
                 float hDespesa =
                     (float)(despesas.get(i)/maior)*alturaGrafico;
 
                 tinta.setColor(verde);
+
                 canvas.drawRoundRect(
                     centro-barra-dp(2),base-hReceita,
                     centro-dp(2),base,dp(3),dp(3),tinta
                 );
 
                 tinta.setColor(vermelho);
+
                 canvas.drawRoundRect(
                     centro+dp(2),base-hDespesa,
-                    centro+barra+dp(2),base,
-                    dp(3),dp(3),tinta
+                    centro+barra+dp(2),base,dp(3),dp(3),tinta
+                );
                 );
 
                 tinta.setColor(cinza);
@@ -2171,6 +1958,7 @@ String responderAssistente(String pergunta) {
                 "data TEXT," +
                 "categoria TEXT)"
             );
+
             criarTabelaContas(db);
         }
 
@@ -2196,6 +1984,7 @@ String responderAssistente(String pergunta) {
                     "ALTER TABLE movimentacoes ADD COLUMN categoria TEXT " +
                     "DEFAULT 'Outros gastos'"
                 );
+
                 criarTabelaContas(db);
             }
 
@@ -2210,6 +1999,7 @@ String responderAssistente(String pergunta) {
             String descricao,double valor,int tipo,String categoria
         ) {
             ContentValues dados = new ContentValues();
+
             dados.put("descricao",descricao);
             dados.put("valor",valor);
             dados.put("tipo",tipo);
@@ -2234,6 +2024,7 @@ String responderAssistente(String pergunta) {
             String vencimento,String categoria
         ) {
             ContentValues dados = new ContentValues();
+
             dados.put("descricao",descricao);
             dados.put("valor",valor);
             dados.put("vencimento",vencimento);
@@ -2262,15 +2053,19 @@ String responderAssistente(String pergunta) {
                     String categoria = c.getString(2);
 
                     ContentValues movimento = new ContentValues();
+
                     movimento.put("descricao",descricao);
                     movimento.put("valor",valor);
                     movimento.put("tipo",0);
                     movimento.put("categoria",categoria);
                     movimento.put("data",dataHoje());
 
-                    db.insert("movimentacoes",null,movimento);
+                    db.insert(
+                        "movimentacoes",null,movimento
+                    );
 
                     ContentValues conta = new ContentValues();
+
                     conta.put("pago",1);
                     conta.put("data_pagamento",dataHoje());
 
