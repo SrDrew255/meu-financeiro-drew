@@ -703,9 +703,11 @@ void abrirAssistente() {
     tela.addView(topo);
 
     TextView status = texto(
-        "Assistente financeiro offline • Disponível",
-        12,cinza
+        "● Assistente local conectado aos seus dados",
+        11,verde
     );
+    status.setPadding(dp(10),dp(7),dp(10),dp(7));
+    status.setBackground(forma(Color.rgb(229,242,232),18));
     tela.addView(status);
 
     View separadorTopo = new View(this);
@@ -733,7 +735,7 @@ void abrirAssistente() {
     );
 
     boasVindas.setPadding(dp(14),dp(14),dp(14),dp(14));
-    boasVindas.setBackground(forma(card2,16));
+    boasVindas.setBackground(formaBorda(card,Color.rgb(229,236,229),18));
     mensagens.addView(boasVindas);
 
     View separadorBoasVindas = new View(this);
@@ -757,6 +759,8 @@ void abrirAssistente() {
     Button enviar = botaoVisual("ENVIAR");
     entrada.addView(enviar);
 
+    entrada.setPadding(dp(6),dp(6),dp(6),dp(6));
+    entrada.setBackground(formaBorda(card,Color.rgb(229,236,229),18));
     tela.addView(entrada);
 
     Dialog janela = new Dialog(this);
@@ -782,17 +786,24 @@ void abrirAssistente() {
         }
 
         TextView usuario = texto("Você: " + pergunta,14,branco);
-        usuario.setPadding(dp(12),dp(12),dp(12),dp(12));
-        usuario.setBackground(forma(card2,14));
-        mensagens.addView(usuario);
+        usuario.setPadding(dp(12),dp(10),dp(12),dp(10));
+        usuario.setBackground(forma(Color.rgb(229,242,232),16));
+        LinearLayout.LayoutParams usuarioP =
+            new LinearLayout.LayoutParams(-1,-2);
+        usuarioP.setMargins(dp(24),dp(3),0,dp(5));
+        mensagens.addView(usuario,usuarioP);
 
         String resposta = responderAssistente(pergunta);
 
         TextView assistente = texto(
             "DREW: " + resposta,14,verde
         );
-        assistente.setPadding(dp(12),dp(12),dp(12),dp(12));
-        mensagens.addView(assistente);
+        assistente.setPadding(dp(12),dp(10),dp(12),dp(10));
+        assistente.setBackground(formaBorda(card,Color.rgb(229,236,229),16));
+        LinearLayout.LayoutParams assistenteP =
+            new LinearLayout.LayoutParams(-1,-2);
+        assistenteP.setMargins(0,dp(3),dp(24),dp(5));
+        mensagens.addView(assistente,assistenteP);
 
         View separadorMensagem = new View(this);
         mensagens.addView(separadorMensagem,
