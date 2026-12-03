@@ -214,20 +214,28 @@ public class MainActivity extends Activity {
         );
         painel.addView(saldoPrincipal);
 
-        saldoPrincipal.addView(texto("SALÁRIO MENSAL",12,cinza));
-        rendaTopoTexto = texto("R$ 0,00",27,branco);
-        saldoPrincipal.addView(rendaTopoTexto);
-
-        saldoPrincipal.addView(texto("AINDA DISPONÍVEL",12,verde));
-        disponivelTopoTexto = texto("R$ 0,00",25,verde);
+        saldoPrincipal.addView(texto("DISPONÍVEL PARA GASTAR",12,verde));
+        disponivelTopoTexto = texto("R$ 0,00",32,verde);
+        disponivelTopoTexto.setPadding(dp(4),dp(2),dp(4),dp(9));
         saldoPrincipal.addView(disponivelTopoTexto);
+
+        View linhaSaldo = new View(this);
+        linhaSaldo.setBackgroundColor(Color.rgb(205,224,210));
+        LinearLayout.LayoutParams linhaSaldoP =
+            new LinearLayout.LayoutParams(-1,dp(1));
+        linhaSaldoP.setMargins(0,dp(5),0,dp(9));
+        saldoPrincipal.addView(linhaSaldo,linhaSaldoP);
+
+        saldoPrincipal.addView(texto("RENDA MENSAL",11,cinza));
+        rendaTopoTexto = texto("R$ 0,00",18,branco);
+        saldoPrincipal.addView(rendaTopoTexto);
 
         ultimaRetiradaTexto = texto(
             "Última despesa: nenhuma neste mês",11,cinza
         );
         saldoPrincipal.addView(ultimaRetiradaTexto);
 
-        Button editarSalarioTopo = botaoVisual("EDITAR SALÁRIO");
+        Button editarSalarioTopo = botaoVisual("EDITAR RENDA");
         saldoPrincipal.addView(editarSalarioTopo);
         editarSalarioTopo.setOnClickListener(v -> editarRendaMensal());
 
