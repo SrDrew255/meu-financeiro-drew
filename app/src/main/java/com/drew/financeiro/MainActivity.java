@@ -258,13 +258,21 @@ public class MainActivity extends Activity {
             10,Color.rgb(190,210,196)
         ));
 
-        espaco(14);
+        espaco(18);
+        painel.addView(texto("ENTRADAS E SAÍDAS",15,branco));
+        painel.addView(texto(
+            "Veja o movimento do seu dinheiro neste mês",12,cinza
+        ));
+        espaco(6);
 
         LinearLayout linha = new LinearLayout(this);
         linha.setOrientation(LinearLayout.HORIZONTAL);
         painel.addView(linha);
 
         LinearLayout receitaCard = criarCard();
+        receitaCard.setBackground(formaBorda(
+            Color.rgb(239,248,241),Color.rgb(220,237,224),20
+        ));
         receitaCard.setPadding(dp(14),dp(14),dp(10),dp(14));
 
         LinearLayout.LayoutParams p1 =
@@ -277,6 +285,9 @@ public class MainActivity extends Activity {
         receitaCard.addView(entradasTexto);
 
         LinearLayout despesaCard = criarCard();
+        despesaCard.setBackground(formaBorda(
+            Color.rgb(252,243,241),Color.rgb(243,224,220),20
+        ));
         despesaCard.setPadding(dp(14),dp(14),dp(10),dp(14));
 
         LinearLayout.LayoutParams p2 =
@@ -910,7 +921,7 @@ String responderAssistente(String pergunta) {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
-        item.setPadding(dp(5),dp(13),dp(5),dp(13));
+        item.setPadding(dp(5),dp(10),dp(5),dp(10));
         item.setBackground(forma(
             cor == verde ? Color.rgb(229,242,232):
             cor == azul ? Color.rgb(230,239,246):
@@ -918,7 +929,7 @@ String responderAssistente(String pergunta) {
             Color.rgb(248,240,228),18));
 
         LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(0,dp(105),1);
+            new LinearLayout.LayoutParams(0,dp(96),1);
         p.setMargins(dp(3),0,dp(3),0);
         linha.addView(item,p);
 
