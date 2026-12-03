@@ -31,16 +31,17 @@ import java.util.Calendar;
 
 public class MainActivity extends Activity {
 
-    int fundo = Color.rgb(7,14,24);
-    int card = Color.rgb(17,31,48);
-    int card2 = Color.rgb(27,45,66);
-    int verde = Color.rgb(0,210,125);
-    int vermelho = Color.rgb(240,75,85);
-    int branco = Color.WHITE;
-    int cinza = Color.rgb(153,174,201);
-    int azul = Color.rgb(45,155,240);
-    int roxo = Color.rgb(150,95,240);
-    int laranja = Color.rgb(245,145,55);
+    // Identidade visual DREW inspirada em interfaces financeiras minimalistas.
+    int fundo = Color.rgb(246,248,245);
+    int card = Color.rgb(255,255,255);
+    int card2 = Color.rgb(235,243,237);
+    int verde = Color.rgb(28,105,72);
+    int vermelho = Color.rgb(205,75,75);
+    int branco = Color.rgb(28,42,34);
+    int cinza = Color.rgb(112,128,118);
+    int azul = Color.rgb(65,119,157);
+    int roxo = Color.rgb(119,91,151);
+    int laranja = Color.rgb(185,125,58);
 
     LinearLayout painel, historicoLista;
     TextView totalDespesasTexto, entradasTexto,
@@ -48,6 +49,7 @@ public class MainActivity extends Activity {
         pagasTexto, rendaTexto, imprevistosTexto;
     TextView rendaTopoTexto, disponivelTopoTexto,
         ultimaRetiradaTexto;
+    View ancoraInicio, ancoraMovimentos, ancoraPlanejamento, ancoraContas;
 
     GraficoCategorias graficoCategorias;
     GraficoMensal graficoMensal;
@@ -160,16 +162,21 @@ public class MainActivity extends Activity {
     // ==========================================
 
     void montarTela() {
+        LinearLayout raiz = new LinearLayout(this);
+        raiz.setOrientation(LinearLayout.VERTICAL);
+        raiz.setBackgroundColor(fundo);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
         scroll.setBackgroundColor(fundo);
 
         painel = new LinearLayout(this);
         painel.setOrientation(LinearLayout.VERTICAL);
-        painel.setPadding(dp(18),dp(22),dp(18),dp(30));
+        painel.setPadding(dp(20),dp(22),dp(20),dp(28));
 
         scroll.addView(painel);
-        setContentView(scroll);
+        raiz.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 
         LinearLayout cabecalho = new LinearLayout(this);
         cabecalho.setGravity(Gravity.CENTER_VERTICAL);
@@ -198,8 +205,9 @@ public class MainActivity extends Activity {
         espaco(22);
 
         LinearLayout saldoPrincipal = criarCard();
+        ancoraInicio = saldoPrincipal;
         saldoPrincipal.setBackground(
-            formaBorda(card,Color.rgb(35,55,78),25)
+            formaBorda(Color.rgb(226,239,229),Color.rgb(210,229,215),25)
         );
         saldoPrincipal.setPadding(
             dp(20),dp(16),dp(20),dp(18)
@@ -289,7 +297,7 @@ public class MainActivity extends Activity {
         assistenteCard.setOrientation(LinearLayout.VERTICAL);
         assistenteCard.setPadding(dp(15),dp(14),dp(15),dp(14));
         assistenteCard.setBackground(
-            formaBorda(Color.rgb(10,42,38),verde,18)
+            formaBorda(Color.rgb(235,245,237),Color.rgb(208,229,213),20)
         );
         painel.addView(assistenteCard);
 
@@ -352,6 +360,7 @@ public class MainActivity extends Activity {
         espaco(15);
 
         LinearLayout imprevistoCard = criarCard();
+        ancoraPlanejamento = imprevistoCard;
         imprevistoCard.setPadding(dp(15),dp(14),dp(15),dp(14));
         painel.addView(imprevistoCard);
 
@@ -405,6 +414,7 @@ public class MainActivity extends Activity {
         painel.addView(texto("CONTAS A PAGAR",18,branco));
 
         LinearLayout contasLinha = new LinearLayout(this);
+        ancoraContas = contasLinha;
         contasLinha.setOrientation(LinearLayout.HORIZONTAL);
         painel.addView(contasLinha);
 
@@ -448,6 +458,7 @@ public class MainActivity extends Activity {
         ));
 
         historicoLista = new LinearLayout(this);
+        ancoraMovimentos = historicoLista;
         historicoLista.setOrientation(LinearLayout.VERTICAL);
         painel.addView(historicoLista);
 
@@ -470,6 +481,51 @@ public class MainActivity extends Activity {
         sairConta.setTextColor(vermelho);
         painel.addView(sairConta);
         sairConta.setOnClickListener(v -> confirmarSaida());
+
+        LinearLayout navegacao = new LinearLayout(this);
+        navegacao.setOrientation(LinearLayout.HORIZONTAL);
+        navegacao.setGravity(Gravity.CENTER);
+        navegacao.setPadding(dp(8),dp(8),dp(8),dp(8));
+        navegacao.setBackground(formaBorda(card,Color.rgb(229,235,229),18));
+        navegacao.setElevation(dp(8));
+        raiz.addView(navegacao,new LinearLayout.LayoutParams(-1,dp(68)));
+
+        adicionarItemNavegacao(navegacao,"⌂","Início",
+            () -> scroll.smoothScrollTo(0,0));
+        adicionarItemNavegacao(navegacao,"↕","Movimentos",
+            () -> rolarAte(scroll,ancoraMovimentos));
+        adicionarItemNavegacao(navegacao,"◷","Planejar",
+            () -> rolarAte(scroll,ancoraPlanejamento));
+        adicionarItemNavegacao(navegacao,"▤","Contas",
+            () -> rolarAte(scroll,ancoraContas));
+
+        setContentView(raiz);
+    }
+
+    void adicionarItemNavegacao(LinearLayout barra,String icone,
+        String nome,Runnable acao) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setPadding(dp(3),dp(3),dp(3),dp(3));
+        barra.addView(item,new LinearLayout.LayoutParams(0,-1,1));
+
+        TextView simbolo = texto(icone,21,verde);
+        simbolo.setGravity(Gravity.CENTER);
+        item.addView(simbolo);
+
+        TextView rotulo = texto(nome,10,cinza);
+        rotulo.setGravity(Gravity.CENTER);
+        item.addView(rotulo);
+
+        item.setOnClickListener(v -> acao.run());
+    }
+
+    void rolarAte(ScrollView scroll,View destino) {
+        if(destino == null) return;
+        scroll.post(() -> scroll.smoothScrollTo(
+            0,destino.getTop()
+        ));
     }
 
     private void confirmarSaida() {
@@ -745,11 +801,11 @@ String responderAssistente(String pergunta) {
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
         item.setPadding(dp(5),dp(13),dp(5),dp(13));
-        item.setBackground(forma(cor == verde ?
-            Color.rgb(10,48,42):
-            cor == azul ? Color.rgb(13,42,65):
-            cor == roxo ? Color.rgb(40,29,65):
-            Color.rgb(60,39,24),20));
+        item.setBackground(forma(
+            cor == verde ? Color.rgb(229,242,232):
+            cor == azul ? Color.rgb(230,239,246):
+            cor == roxo ? Color.rgb(240,235,247):
+            Color.rgb(248,240,228),18));
 
         LinearLayout.LayoutParams p =
             new LinearLayout.LayoutParams(0,dp(105),1);
@@ -770,7 +826,7 @@ String responderAssistente(String pergunta) {
     LinearLayout criarCard() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(formaBorda(card,Color.rgb(30,48,68),19));
+        c.setBackground(formaBorda(card,Color.rgb(232,238,232),20));
         c.setElevation(dp(2));
         return c;
     }
