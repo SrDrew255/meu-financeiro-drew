@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "435195082155",
+    "project_id": "meu-financeiro-drew",
+    "storage_bucket": "meu-financeiro-drew.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:435195082155:android:490571ebbf548c4b5aceee",
+        "android_client_info": {
+          "package_name": "com.drew.financeiro"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyArp9ZW03nNcDa2IQ1b28Oqd_fOOCUO_u8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
