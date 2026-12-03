@@ -1,6 +1,7 @@
 
 plugins {
     id 'com.android.application'
+    id 'com.google.gms.google-services'
 }
 
 android {
@@ -14,4 +15,14 @@ android {
         versionCode 1
         versionName '1.0'
     }
+}
+
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:35.2.0')
+
+    // Cadastro e login por e-mail e senha
+    implementation 'com.google.firebase:firebase-auth'
+
+    // Banco de dados na nuvem
+    implementation 'com.google.firebase:firebase-firestore'
 }
