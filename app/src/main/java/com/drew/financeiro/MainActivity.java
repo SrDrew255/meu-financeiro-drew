@@ -584,9 +584,115 @@ void abrirAssistente() {
 }
 
 
+    
+String responderAssistente(String pergunta) {
+
+    String q = pergunta.toLowerCase(Locale.ROOT);
+
+    SQLiteDatabase db = banco.getReadableDatabase();
+
     double receitas = 0;
     double despesas = 0;
     double salario = preferencias.getFloat("renda_mensal", 0);
+
+    Cursor c = db.rawQuery(
+        "SELECT " +
+        "SUM(CASE WHEN tipo=1 THEN valor ELSE 0 END), " +
+        "SUM(CASE WHEN tipo=0 THEN valor ELSE 0 END) " +
+        "FROM movimentacoes WHERE data LIKE ?",
+        new String[]{mesAtual + "%"}
+    );
+
+    if (c.moveToFirst()) {
+        receitas = c.isNull(0) ? 0 : c.getDouble(0);
+        despesas = c.isNull(1) ? 0 : c.getDouble(1);
+    }
+    c.close();
+
+    double restante = salario - despesas;
+
+    if (q.contains("gastei") ||
+        q.contains("despesas") ||
+        q.contains("gasto")) {
+
+        return "Neste mês, suas despesas somam " +
+            dinheiro(despesas) + ".";
+    }
+
+    if (q.contains("salario") ||
+        q.contains("sobrou") ||
+        q.contains("restante")) {
+
+        return "Seu salário cadastrado é " +
+            dinheiro(salario) +
+            ". Você gastou " + dinheiro(despesas) +
+            " e ainda tem " + dinheiro(restante) +
+            " disponíveis do salário.";
+    }
+
+    if (q.contains("receita") ||
+        q.contains("entrada") ||
+        q.contains("entrou")) {
+
+        return "Suas receitas registradas neste mês somam " +
+            dinheiro(receitas) + ".";
+    }
+
+    if (q.contains("saldo")) {
+
+        double saldo = salario + receitas - despesas;
+
+        return "Seu saldo considerando o salário cadastrado, " +
+            "as receitas e as despesas é " +
+            dinheiro(saldo) + ".";
+    }
+
+    if (q.contains("maior gasto") ||
+        q.contains("categoria") ||
+        q.contains("onde gasto")) {
+
+        Cursor categoria = db.rawQuery(
+            "SELECT categoria, SUM(valor) FROM movimentacoes " +
+            "WHERE tipo=0 AND data LIKE ? " +
+            "GROUP BY categoria ORDER BY SUM(valor) DESC LIMIT 1",
+            new String[]{mesAtual + "%"}
+        );
+
+        String resposta;
+
+        if (categoria.moveToFirst()) {
+            resposta = "Sua categoria com maior gasto é " +
+                categoria.getString(0) +
+                ", totalizando " +
+                dinheiro(categoria.getDouble(1)) + ".";
+        } else {
+            resposta = "Ainda não encontrei despesas registradas neste mês.";
+        }
+
+        categoria.close();
+        return resposta;
+    }
+
+    if (q.contains("economizar") ||
+        q.contains("economia") ||
+        q.contains("dica")) {
+
+        return "Minha dica: acompanhe principalmente suas " +
+            "categorias com maiores despesas. " +
+            "Defina um limite mensal e evite gastos desnecessários. " +
+            "Atualmente, suas despesas somam " +
+            dinheiro(despesas) + ".";
+    }
+
+    return "Olá! Sou o DREW ASSISTENTE. Posso consultar suas finanças. " +
+        "Experimente perguntar:\n\n" +
+        "• Quanto gastei este mês?\n" +
+        "• Quanto sobrou do salário?\n" +
+        "• Quanto recebi?\n" +
+        "• Qual meu saldo?\n" +
+        "• Onde gasto mais?\n" +
+        "• Como posso economizar?";
+}
 
     Cursor c = banco.getReadableDatabase().rawQuery(
         "SELECT " +
