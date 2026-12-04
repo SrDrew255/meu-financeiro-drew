@@ -387,6 +387,9 @@ public class MainActivity extends Activity {
         espaco(18);
 
         painel.addView(texto("CATEGORIAS DE GASTOS",17,branco));
+        Button abrirOrcamentos = botaoVisual("DEFINIR LIMITES POR CATEGORIA");
+        painel.addView(abrirOrcamentos);
+        abrirOrcamentos.setOnClickListener(v -> definirOrcamento());
         painel.addView(texto(
             "Veja para onde seu dinheiro está indo em "+mesNome,12,cinza
         ));
@@ -670,6 +673,14 @@ public class MainActivity extends Activity {
         }
         c.close();
 
+        for(String categoria : categorias) {
+            double limite = preferencias.getFloat(chaveOrcamento(categoria),0);
+            if(limite > 0 && !nomes.contains(categoria)) {
+                nomes.add(categoria);
+                valores.add(0.0);
+            }
+        }
+
         if(nomes.isEmpty()) {
             listaCategorias.addView(texto(
                 "Seus gastos por categoria aparecerão aqui.",
@@ -703,6 +714,23 @@ public class MainActivity extends Activity {
             totalCategoria.setGravity(Gravity.CENTER_VERTICAL);
             topo.addView(totalCategoria);
 
+            double limiteCategoria = preferencias.getFloat(
+                chaveOrcamento(nomes.get(i)),0
+            );
+            double gastoCategoria = valores.get(i);
+            if(limiteCategoria > 0) {
+                double percentual = gastoCategoria/limiteCategoria*100;
+                int corLimite = percentual >= 100 ? vermelho :
+                    (percentual >= 80 ? laranja : cinza);
+                linha.addView(texto(
+                    "Limite: "+dinheiro(limiteCategoria)+" • "+
+                    String.format(Locale.US,"%.0f%% utilizado",percentual),
+                    11,corLimite
+                ));
+            } else {
+                linha.addView(texto("Sem limite definido",10,cinza));
+            }
+
             FrameLayout trilho = new FrameLayout(this);
             trilho.setBackground(forma(card2,8));
             LinearLayout.LayoutParams trilhoP =
@@ -711,15 +739,21 @@ public class MainActivity extends Activity {
             linha.addView(trilho,trilhoP);
 
             View preenchimento = new View(this);
-            preenchimento.setBackground(forma(verde,8));
-            trilho.addView(preenchimento,
-                new FrameLayout.LayoutParams(dp(8),-1,Gravity.LEFT));
             final double valorBarra = valores.get(i);
             final double maiorBarra = maior;
+            final double limiteBarra = limiteCategoria;
+            double progresso = limiteBarra > 0 ?
+                valorBarra/limiteBarra :
+                (maiorBarra <= 0 ? 0 : valorBarra/maiorBarra);
+            int corBarra = limiteBarra > 0 && progresso >= 1 ? vermelho :
+                (limiteBarra > 0 && progresso >= 0.8 ? laranja : verde);
+            preenchimento.setBackground(forma(corBarra,8));
+            trilho.addView(preenchimento,
+                new FrameLayout.LayoutParams(dp(8),-1,Gravity.LEFT));
+            final double progressoBarra = Math.max(0,Math.min(1,progresso));
             trilho.post(() -> {
                 int larguraDisponivel = trilho.getWidth();
-                int larguraBarra = maiorBarra <= 0 ? 0 :
-                    (int)(larguraDisponivel * valorBarra / maiorBarra);
+                int larguraBarra = (int)(larguraDisponivel*progressoBarra);
                 FrameLayout.LayoutParams barraP =
                     new FrameLayout.LayoutParams(
                         Math.min(larguraDisponivel,
@@ -729,6 +763,67 @@ public class MainActivity extends Activity {
                 preenchimento.setLayoutParams(barraP);
             });
         }
+    }
+
+    private String chaveOrcamento(String categoria) {
+        return "limite_categoria_"+categoria;
+    }
+
+    private void definirOrcamento() {
+        LinearLayout layout = criarConteudo();
+        layout.addView(texto("Categoria",12,cinza));
+        Spinner seletor = criarSpinner(categorias);
+        layout.addView(seletor);
+
+        layout.addView(texto("Limite mensal",12,cinza));
+        EditText valor = campo("Ex.: 600,00",
+            InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        layout.addView(valor);
+
+        Runnable carregarLimite = () -> {
+            String categoria = seletor.getSelectedItem().toString();
+            double limite = preferencias.getFloat(chaveOrcamento(categoria),0);
+            valor.setText(limite > 0 ? String.format(Locale.US,"%.2f",limite) : "");
+        };
+        seletor.setOnItemSelectedListener(
+            new android.widget.AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(android.widget.AdapterView<?> parent,
+                    View view,int position,long id) {
+                    carregarLimite.run();
+                }
+                @Override
+                public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+            }
+        );
+        carregarLimite.run();
+
+        layout.addView(texto(
+            "O limite se repete em cada mês neste aparelho. Informe zero para removê-lo.",
+            11,cinza
+        ));
+
+        criarJanela("Limite por categoria",
+            "Defina quanto pretende gastar em cada categoria no mês.",
+            layout,"SALVAR LIMITE",() -> {
+                try {
+                    String categoria = seletor.getSelectedItem().toString();
+                    double limite = lerValor(valor.getText().toString());
+                    if(limite < 0) throw new Exception();
+                    SharedPreferences.Editor editor = preferencias.edit();
+                    if(limite == 0) {
+                        editor.remove(chaveOrcamento(categoria));
+                    } else {
+                        editor.putFloat(chaveOrcamento(categoria),(float)limite);
+                    }
+                    editor.apply();
+                    atualizar();
+                    mensagem(limite == 0 ? "Limite removido." : "Limite atualizado.");
+                } catch(Exception erro) {
+                    mensagem("Informe um limite válido.");
+                }
+            }
+        );
     }
 
     private void confirmarSaida() {
