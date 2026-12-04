@@ -1298,10 +1298,12 @@ String responderAssistente(String pergunta) {
 
     double extrairValorFalado(String frase) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile(
-            "(?i)(?:R\\$\\s*)?(\\d+(?:[.,]\\d{1,2})?)\\s*(?:reais?|real)?"
+            "(?i)(?:R\\$\\s*)?(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:[,.]\\d{1,2})?)\\s*(?:reais?|real)?"
         ).matcher(frase);
         if(m.find()) {
-            String n = m.group(1).replace(",",".");
+            String n = m.group(1);
+            if(n.contains(",")) n = n.replace(".","").replace(",",".");
+            else if(n.matches("\\d{1,3}(?:\\.\\d{3})+")) n = n.replace(".","");
             return Double.parseDouble(n);
         }
         String t = frase.toLowerCase(new Locale("pt","BR"));
@@ -1348,7 +1350,7 @@ String responderAssistente(String pergunta) {
 
         layout.addView(texto("Descrição",12,cinza));
         EditText descricao = campo("Descrição do gasto",InputType.TYPE_CLASS_TEXT);
-        String desc = frase.replaceAll("(?i)\\b(gastei|paguei|comprei|reais?|real|no|na|em|de|r\\$)\\b"," ")
+        String desc = frase.replaceAll("(?i)\\b(gastei|paguei|comprei|reais?|real|no|na|em|de|r\\$|zero|um|uma|dois|duas|tres|três|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|trezentos|mil)\\b"," ")
             .replaceAll("[0-9.,]"," ").replaceAll("\\s+"," ").trim();
         descricao.setText(desc.isEmpty() ? "Gasto em "+catSugerida : desc);
         layout.addView(descricao);
