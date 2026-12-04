@@ -1958,6 +1958,17 @@ String responderAssistente(String pergunta) {
             writer.write(csvCampo(valorCsv(preferencias.getFloat("renda_mensal",0))));
             writer.write(";;;;;;\n");
 
+            for(String categoria : categorias) {
+                double limite = preferencias.getFloat(chaveOrcamento(categoria),0);
+                if(limite > 0) {
+                    writer.write(csvCampo("CONFIGURAÇÃO")); writer.write(';');
+                    writer.write(csvCampo("")); writer.write(';');
+                    writer.write(csvCampo("Limite mensal: "+categoria)); writer.write(';');
+                    writer.write(csvCampo(valorCsv(limite)));
+                    writer.write(";;;;;;\n");
+                }
+            }
+
             SQLiteDatabase db = banco.getReadableDatabase();
             try(Cursor c = db.rawQuery(
                 "SELECT id,descricao,valor,tipo,categoria,data FROM movimentacoes ORDER BY data,id",null
