@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -32,16 +33,16 @@ import java.util.Calendar;
 public class MainActivity extends Activity {
 
     // Identidade visual DREW: tons naturais, suaves e de alto conforto visual.
-    int fundo = Color.rgb(248,247,243);
+    int fundo = Color.rgb(247,246,242);
     int card = Color.rgb(255,255,255);
-    int card2 = Color.rgb(239,242,237);
-    int verde = Color.rgb(91,119,103);
-    int vermelho = Color.rgb(176,112,103);
-    int branco = Color.rgb(38,47,42);
-    int cinza = Color.rgb(112,122,115);
-    int azul = Color.rgb(112,139,151);
-    int roxo = Color.rgb(139,124,148);
-    int laranja = Color.rgb(173,143,99);
+    int card2 = Color.rgb(240,239,234);
+    int verde = Color.rgb(105,128,112);
+    int vermelho = Color.rgb(185,132,125);
+    int branco = Color.rgb(48,49,46);
+    int cinza = Color.rgb(125,125,118);
+    int azul = Color.rgb(130,153,164);
+    int roxo = Color.rgb(157,143,163);
+    int laranja = Color.rgb(190,165,126);
 
     LinearLayout painel, historicoLista, listaCategorias;
     TextView totalDespesasTexto, entradasTexto,
@@ -1970,6 +1971,14 @@ String responderAssistente(String pergunta) {
     class GraficoCategorias extends View {
 
         Paint tinta = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final int[] cores = {
+            Color.rgb(111,139,119),
+            Color.rgb(190,137,130),
+            Color.rgb(133,157,169),
+            Color.rgb(157,143,166),
+            Color.rgb(194,169,130),
+            Color.rgb(155,160,146)
+        };
 
         GraficoCategorias() {
             super(MainActivity.this);
@@ -1985,86 +1994,127 @@ String responderAssistente(String pergunta) {
             Cursor c = banco.getReadableDatabase().rawQuery(
                 "SELECT categoria,SUM(valor) FROM movimentacoes " +
                 "WHERE tipo=0 AND data LIKE ? " +
-                "GROUP BY categoria ORDER BY SUM(valor) DESC LIMIT 5",
+                "GROUP BY categoria ORDER BY SUM(valor) DESC",
                 new String[]{mesAtual+"%"}
             );
 
+            double total = 0;
+            double outros = 0;
+            int indice = 0;
+
             while(c.moveToNext()) {
-                nomes.add(c.isNull(0) ?
-                    "Outros gastos":c.getString(0));
+                double valor = c.getDouble(1);
+                total += valor;
+                String nome = c.isNull(0) ?
+                    "Outros gastos" : c.getString(0);
 
-                valores.add(c.getDouble(1));
+                if(indice < 5) {
+                    nomes.add(nome);
+                    valores.add(valor);
+                } else {
+                    outros += valor;
+                }
+                indice++;
             }
-
             c.close();
+
+            if(outros > 0) {
+                nomes.add("Outras categorias");
+                valores.add(outros);
+            }
 
             float largura = getWidth();
             float altura = getHeight();
 
-            if(nomes.size() == 0) {
+            if(total <= 0 || nomes.size() == 0) {
                 tinta.setColor(cinza);
                 tinta.setTextSize(dp(13));
-
+                tinta.setTextAlign(Paint.Align.CENTER);
                 canvas.drawText(
-                    "Adicione despesas para visualizar o gráfico",
-                    dp(8),altura/2,tinta
+                    "Adicione despesas para visualizar a distribuição",
+                    largura/2,altura/2,tinta
                 );
-
+                tinta.setTextAlign(Paint.Align.LEFT);
                 return;
             }
 
-            double maior = valores.get(0);
-            if(maior <= 0) maior = 1;
+            float raio = Math.min(dp(78),
+                Math.min(largura*0.235f,altura*0.36f));
+            float centroX = largura*0.265f;
+            float centroY = altura*0.50f;
+            RectF pizza = new RectF(
+                centroX-raio,centroY-raio,
+                centroX+raio,centroY+raio
+            );
 
-            float topo = dp(8);
-            float espaco = dp(45);
-            float inicio = dp(5);
-            float barraMax = largura-dp(115);
+            float inicio = -90;
+            for(int i=0;i<valores.size();i++) {
+                float angulo = (float)(valores.get(i)/total*360.0);
+                tinta.setColor(cores[i % cores.length]);
+                tinta.setStyle(Paint.Style.FILL);
+                canvas.drawArc(pizza,inicio,angulo,true,tinta);
+                inicio += angulo;
+            }
+
+            float legendaX = largura*0.535f;
+            float maxTexto = largura-legendaX-dp(5);
+            float linhaAltura = Math.min(dp(37),
+                (altura-dp(16))/nomes.size());
+            float y = Math.max(dp(18),
+                (altura-linhaAltura*nomes.size())/2f);
 
             for(int i=0;i<nomes.size();i++) {
+                float linhaY = y+i*linhaAltura;
 
-                float y = topo+i*espaco;
-                double valor = valores.get(i);
-
-                tinta.setColor(branco);
-                tinta.setTextSize(dp(11));
-
-                canvas.drawText(
-                    nomes.get(i),inicio,y+dp(10),tinta
+                tinta.setColor(cores[i % cores.length]);
+                canvas.drawRoundRect(
+                    legendaX,linhaY+dp(2),
+                    legendaX+dp(9),linhaY+dp(11),
+                    dp(3),dp(3),tinta
                 );
 
-                tinta.setColor(card2);
-
-                canvas.drawRoundRect(
-                    inicio,y+dp(16),
-                    inicio+barraMax,y+dp(29),
-                    dp(6),dp(6),tinta
-                );
-
-                float tamanho = (float)(barraMax*valor/maior);
-
-                tinta.setColor(verde);
-
-                canvas.drawRoundRect(
-                    inicio,y+dp(16),
-                    inicio+tamanho,y+dp(29),
-                    dp(6),dp(6),tinta
+                double percentual = valores.get(i)/total*100.0;
+                String percentualTexto = String.format(
+                    Locale.getDefault(),"%.1f%%",percentual
                 );
 
                 tinta.setColor(branco);
                 tinta.setTextSize(dp(10));
+                tinta.setTypeface(Typeface.create(
+                    "sans-serif-medium",Typeface.NORMAL
+                ));
+
+                String nome = nomes.get(i);
+                while(nome.length()>3 &&
+                    tinta.measureText(nome)>maxTexto-dp(42)) {
+                    nome = nome.substring(0,nome.length()-1);
+                }
+                if(!nome.equals(nomes.get(i))) nome += "…";
 
                 canvas.drawText(
-                    dinheiro(valor),
-                    inicio+barraMax+dp(5),y+dp(27),tinta
+                    nome,legendaX+dp(14),linhaY+dp(10),tinta
+                );
+
+                tinta.setTextAlign(Paint.Align.RIGHT);
+                tinta.setColor(verde);
+                canvas.drawText(
+                    percentualTexto,largura-dp(4),
+                    linhaY+dp(10),tinta
+                );
+                tinta.setTextAlign(Paint.Align.LEFT);
+
+                tinta.setTypeface(Typeface.create(
+                    "sans-serif",Typeface.NORMAL
+                ));
+                tinta.setColor(cinza);
+                tinta.setTextSize(dp(9));
+                canvas.drawText(
+                    dinheiro(valores.get(i)),
+                    legendaX+dp(14),linhaY+dp(24),tinta
                 );
             }
         }
     }
-
-    // ==========================================
-    // GRÁFICO DE EVOLUÇÃO MENSAL
-    // ==========================================
 
     class GraficoMensal extends View {
 
