@@ -20,6 +20,12 @@ import android.database.sqlite.SQLiteOpenHelper;
 import android.content.ContentValues;
 import android.content.SharedPreferences;
 import android.content.Intent;
+import android.net.Uri;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import android.text.InputType;
 
 import java.text.NumberFormat;
@@ -30,6 +36,8 @@ import java.util.ArrayList;
 import java.util.Calendar;
 
 public class MainActivity extends Activity {
+
+    private static final int REQUEST_EXPORTAR_CSV = 4201;
 
     // Identidade visual DREW inspirada em interfaces financeiras minimalistas.
     int fundo = Color.rgb(246,248,245);
@@ -155,6 +163,23 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if(banco != null && saldoTexto != null) atualizar();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode,int resultCode,Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode != REQUEST_EXPORTAR_CSV || resultCode != RESULT_OK || data == null) return;
+        Uri destino = data.getData();
+        if(destino == null) {
+            mensagem("Não foi possível acessar o arquivo escolhido.");
+            return;
+        }
+        try {
+            exportarCsv(destino);
+            mensagem("Dados exportados com sucesso.");
+        } catch(Exception erro) {
+            mensagem("Não foi possível exportar os dados.");
+        }
     }
 
     // ==========================================
@@ -1676,12 +1701,87 @@ String responderAssistente(String pergunta) {
             "Imprevistos: "+imprevistosTexto.getText(),14,roxo
         ));
 
+        Button exportar = botaoVisual("EXPORTAR DADOS EM CSV");
+        l.addView(exportar);
+        exportar.setOnClickListener(v -> iniciarExportacaoCsv());
+
         criarJanela(
             "Relatórios financeiros",
             "Visão geral das movimentações do mês.",
             l,
             null,null
         );
+    }
+
+    private void iniciarExportacaoCsv() {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("text/csv");
+        intent.putExtra(Intent.EXTRA_TITLE,"meu-financeiro-drew.csv");
+        try {
+            startActivityForResult(intent,REQUEST_EXPORTAR_CSV);
+        } catch(Exception erro) {
+            mensagem("O seletor de arquivos não está disponível.");
+        }
+    }
+
+    private String csvCampo(String valor) {
+        String seguro = valor == null ? "" : valor;
+        if(!seguro.isEmpty() && "=+-@\t\r".indexOf(seguro.charAt(0)) >= 0) {
+            seguro = "'"+seguro;
+        }
+        return "\""+seguro.replace("\"","\"\"")+"\"";
+    }
+
+    private String valorCsv(double valor) {
+        return String.format(Locale.US,"%.2f",valor).replace('.',',');
+    }
+
+    private void exportarCsv(Uri destino) throws IOException {
+        OutputStream saida = getContentResolver().openOutputStream(destino);
+        if(saida == null) throw new IOException("Arquivo indisponível");
+
+        try(BufferedWriter writer = new BufferedWriter(
+            new OutputStreamWriter(saida,StandardCharsets.UTF_8)
+        )) {
+            writer.write('\uFEFF');
+            writer.write("tipo_registro;id;descricao;valor_brl;tipo_movimentacao;categoria;data;vencimento;status;data_pagamento\n");
+            writer.write(csvCampo("CONFIGURAÇÃO")); writer.write(';');
+            writer.write(csvCampo("")); writer.write(';');
+            writer.write(csvCampo("Renda mensal")); writer.write(';');
+            writer.write(csvCampo(valorCsv(preferencias.getFloat("renda_mensal",0))));
+            writer.write(";;;;;;\n");
+
+            SQLiteDatabase db = banco.getReadableDatabase();
+            try(Cursor c = db.rawQuery(
+                "SELECT id,descricao,valor,tipo,categoria,data FROM movimentacoes ORDER BY data,id",null
+            )) {
+                while(c.moveToNext()) {
+                    writer.write(csvCampo("MOVIMENTAÇÃO")); writer.write(';');
+                    writer.write(csvCampo(c.getString(0))); writer.write(';');
+                    writer.write(csvCampo(c.getString(1))); writer.write(';');
+                    writer.write(csvCampo(valorCsv(c.getDouble(2)))); writer.write(';');
+                    writer.write(csvCampo(c.getInt(3) == 1 ? "Receita":"Despesa")); writer.write(';');
+                    writer.write(csvCampo(c.getString(4))); writer.write(';');
+                    writer.write(csvCampo(c.getString(5))); writer.write(";;;\n");
+                }
+            }
+
+            try(Cursor c = db.rawQuery(
+                "SELECT id,descricao,valor,vencimento,pago,categoria,data_pagamento FROM contas ORDER BY vencimento,id",null
+            )) {
+                while(c.moveToNext()) {
+                    writer.write(csvCampo("CONTA")); writer.write(';');
+                    writer.write(csvCampo(c.getString(0))); writer.write(';');
+                    writer.write(csvCampo(c.getString(1))); writer.write(';');
+                    writer.write(csvCampo(valorCsv(c.getDouble(2)))); writer.write(';');
+                    writer.write(csvCampo(c.getString(5))); writer.write(";;");
+                    writer.write(csvCampo(c.getString(3))); writer.write(';');
+                    writer.write(csvCampo(c.getInt(4) == 1 ? "Paga":"Pendente")); writer.write(';');
+                    writer.write(csvCampo(c.getString(6))); writer.write('\n');
+                }
+            }
+        }
     }
 
     // ==========================================
@@ -1916,6 +2016,18 @@ String responderAssistente(String pergunta) {
                 categoria == null ? "":categoria,11,cinza
             ));
 
+            Button editar = botaoVisual("Editar");
+            editar.setTextSize(10);
+            editar.setMinHeight(dp(34));
+            editar.setPadding(dp(10),0,dp(10),0);
+            LinearLayout.LayoutParams editarP =
+                new LinearLayout.LayoutParams(-2,dp(36));
+            editarP.gravity = Gravity.RIGHT;
+            item.addView(editar,editarP);
+            editar.setOnClickListener(v ->
+                editarMovimentacao(id,nome,valor,tipo,categoria)
+            );
+
             Button excluir = botaoVisual("Excluir");
             excluir.setTextSize(10);
             excluir.setTextColor(vermelho);
@@ -1933,6 +2045,47 @@ String responderAssistente(String pergunta) {
         }
 
         h.close();
+    }
+
+    void editarMovimentacao(int id,String descricaoAtual,double valorAtual,
+        int tipo,String categoriaAtual) {
+        LinearLayout layout = criarConteudo();
+        layout.addView(texto("Descrição",12,cinza));
+        EditText descricao = campo("Descrição do lançamento",InputType.TYPE_CLASS_TEXT);
+        descricao.setText(descricaoAtual);
+        layout.addView(descricao);
+
+        layout.addView(texto("Valor",12,cinza));
+        EditText valor = campo("R$ 0,00",
+            InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        valor.setText(String.format(Locale.US,"%.2f",valorAtual));
+        layout.addView(valor);
+
+        Spinner categoria = null;
+        if(tipo == 0) {
+            layout.addView(texto("Categoria",12,cinza));
+            categoria = criarSpinner(categorias);
+            layout.addView(categoria);
+            int indice = java.util.Arrays.asList(categorias).indexOf(categoriaAtual);
+            if(indice >= 0) categoria.setSelection(indice);
+        }
+        final Spinner seletor = categoria;
+
+        criarJanela("Editar movimentação","Altere os dados deste lançamento.",
+            layout,"SALVAR ALTERAÇÕES",() -> {
+                try {
+                    String nome = descricao.getText().toString().trim();
+                    double quantia = lerValor(valor.getText().toString());
+                    if(nome.isEmpty() || quantia <= 0) throw new Exception();
+                    String cat = tipo == 1 ? "Entrada" : seletor.getSelectedItem().toString();
+                    banco.atualizarMovimentacao(id,nome,quantia,cat);
+                    atualizar();
+                    mensagem("Movimentação atualizada.");
+                } catch(Exception erro) {
+                    mensagem("Confira a descrição e o valor informados.");
+                }
+            }
+        );
     }
 
     void confirmarExclusaoGeral(int id,String nome) {
@@ -2257,6 +2410,17 @@ String responderAssistente(String pergunta) {
 
             getWritableDatabase().insert(
                 "movimentacoes",null,dados
+            );
+        }
+
+        void atualizarMovimentacao(int id,String descricao,double valor,String categoria) {
+            ContentValues dados = new ContentValues();
+            dados.put("descricao",descricao);
+            dados.put("valor",valor);
+            dados.put("categoria",categoria);
+            getWritableDatabase().update(
+                "movimentacoes",dados,"id=?",
+                new String[]{String.valueOf(id)}
             );
         }
 
