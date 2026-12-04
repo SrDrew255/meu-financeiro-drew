@@ -22,6 +22,7 @@ import android.content.ContentValues;
 import android.content.SharedPreferences;
 import android.content.Intent;
 import android.text.InputType;
+import android.speech.RecognizerIntent;
 
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
@@ -31,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 
 public class MainActivity extends Activity {
+    private static final int PEDIDO_VOZ = 7401;
 
     // Identidade visual DREW: tons naturais, suaves e de alto conforto visual.
     int fundo = Color.rgb(247,246,242);
@@ -322,6 +324,13 @@ public class MainActivity extends Activity {
         adicionarAtalho(atalhos,"▣","Contas",laranja,
             () -> verContas());
 
+        Button lancarVoz = botaoVisual("🎙 LANÇAR GASTO POR VOZ");
+        lancarVoz.setBackground(formaBorda(Color.rgb(232,239,232),
+            Color.rgb(205,220,207),16));
+        lancarVoz.setTextColor(Color.rgb(75,104,86));
+        painel.addView(lancarVoz);
+        lancarVoz.setOnClickListener(v -> iniciarLancamentoVoz());
+
         espaco(18);
 
         painel.addView(texto("CATEGORIAS DE GASTOS",17,branco));
@@ -406,6 +415,25 @@ public class MainActivity extends Activity {
 
         espaco(15);
 
+        painel.addView(texto("GASTOS POR CATEGORIA",18,branco));
+        painel.addView(texto(
+            "Distribuição das despesas deste mês",12,cinza
+        ));
+
+        LinearLayout graficoCard = criarCard();
+        graficoCard.setPadding(dp(10),dp(12),dp(10),dp(12));
+        painel.addView(graficoCard);
+
+        graficoCategorias = new GraficoCategorias();
+        graficoCategorias.setLayoutParams(
+            new LinearLayout.LayoutParams(-1,dp(245))
+        );
+        graficoCard.addView(graficoCategorias);
+
+        espaco(18);
+
+        espaco(15);
+
         LinearLayout imprevistoCard = criarCard();
         ancoraPlanejamento = imprevistoCard;
         imprevistoCard.setPadding(dp(15),dp(14),dp(15),dp(14));
@@ -423,23 +451,6 @@ public class MainActivity extends Activity {
         verImp.setOnClickListener(v -> verImprevistos());
 
         espaco(20);
-
-        painel.addView(texto("GASTOS POR CATEGORIA",18,branco));
-        painel.addView(texto(
-            "Distribuição das despesas deste mês",12,cinza
-        ));
-
-        LinearLayout graficoCard = criarCard();
-        graficoCard.setPadding(dp(10),dp(12),dp(10),dp(12));
-        painel.addView(graficoCard);
-
-        graficoCategorias = new GraficoCategorias();
-        graficoCategorias.setLayoutParams(
-            new LinearLayout.LayoutParams(-1,dp(245))
-        );
-        graficoCard.addView(graficoCategorias);
-
-        espaco(18);
 
         painel.addView(texto("EVOLUÇÃO FINANCEIRA",18,branco));
         painel.addView(texto(
@@ -1257,6 +1268,124 @@ String responderAssistente(String pergunta) {
     // ENTRADAS E DESPESAS
     // ==========================================
 
+
+    // LANÇAMENTO DE DESPESA POR VOZ
+    void iniciarLancamentoVoz() {
+        try {
+            Intent fala = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            fala.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            fala.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR");
+            fala.putExtra(RecognizerIntent.EXTRA_PROMPT,
+                "Diga o valor e onde gastou. Exemplo: gastei 45 reais no mercado.");
+            fala.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+            startActivityForResult(fala, PEDIDO_VOZ);
+        } catch(Exception erro) {
+            mensagem("Serviço de reconhecimento de voz indisponível neste aparelho.");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int pedido, int resultado, Intent dados) {
+        super.onActivityResult(pedido, resultado, dados);
+        if(pedido != PEDIDO_VOZ) return;
+        if(resultado == RESULT_OK && dados != null) {
+            ArrayList<String> falas = dados.getStringArrayListExtra(
+                RecognizerIntent.EXTRA_RESULTS);
+            if(falas != null && !falas.isEmpty())
+                abrirPreviaLancamentoVoz(falas.get(0));
+            else mensagem("Não consegui entender. Tente novamente.");
+        }
+    }
+
+    double extrairValorFalado(String frase) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+            "(?i)(?:R\\$\\s*)?(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:[,.]\\d{1,2})?)\\s*(?:reais?|real)?"
+        ).matcher(frase);
+        if(m.find()) {
+            String n = m.group(1);
+            if(n.contains(",")) n = n.replace(".","").replace(",",".");
+            else if(n.matches("\\d{1,3}(?:\\.\\d{3})+")) n = n.replace(".","");
+            return Double.parseDouble(n);
+        }
+        String t = frase.toLowerCase(new Locale("pt","BR"));
+        String[][] numeros = {
+            {"um","1"},{"uma","1"},{"dois","2"},{"duas","2"},{"tres","3"},
+            {"três","3"},{"quatro","4"},{"cinco","5"},{"seis","6"},
+            {"sete","7"},{"oito","8"},{"nove","9"},{"dez","10"},
+            {"vinte","20"},{"trinta","30"},{"quarenta","40"},
+            {"cinquenta","50"},{"sessenta","60"},{"setenta","70"},
+            {"oitenta","80"},{"noventa","90"},{"cem","100"},
+            {"cento","100"},{"duzentos","200"},{"trezentos","300"}
+        };
+        int total=0;
+        for(String[] par:numeros) if(t.matches(".*\\b"+par[0]+"\\b.*")) {
+            total += Integer.parseInt(par[1]);
+            t=t.replaceFirst("\\b"+par[0]+"\\b","");
+        }
+        return total;
+    }
+
+    String categoriaPeloTexto(String frase) {
+        String t=frase.toLowerCase(new Locale("pt","BR"));
+        if(t.contains("mercado") || t.contains("supermercado") || t.contains("feira")) return "Mercado";
+        if(t.contains("água") || t.contains("agua")) return "Água";
+        if(t.contains("luz") || t.contains("energia")) return "Luz";
+        if(t.contains("delivery") || t.contains("ifood") || t.contains("lanche") || t.contains("restaurante")) return "Delivery";
+        if(t.contains("aluguel")) return "Aluguel";
+        if(t.contains("internet") || t.contains("wifi")) return "Internet";
+        if(t.contains("telefone") || t.contains("celular")) return "Telefone";
+        if(t.contains("uber") || t.contains("ônibus") || t.contains("onibus") || t.contains("transporte")) return "Transporte";
+        if(t.contains("gasolina") || t.contains("combustível") || t.contains("combustivel") || t.contains("posto")) return "Combustível";
+        if(t.contains("farmácia") || t.contains("farmacia") || t.contains("remédio") || t.contains("remedio")) return "Farmácia";
+        if(t.contains("cartão") || t.contains("cartao") || t.contains("fatura")) return "Cartão de crédito";
+        if(t.contains("assinatura") || t.contains("netflix") || t.contains("spotify")) return "Assinaturas";
+        if(t.contains("cinema") || t.contains("passeio") || t.contains("lazer")) return "Lazer";
+        return "Outros gastos";
+    }
+
+    void abrirPreviaLancamentoVoz(String frase) {
+        String catSugerida = categoriaPeloTexto(frase);
+        LinearLayout layout = criarConteudo();
+        layout.addView(texto("Confira os dados reconhecidos antes de salvar:",13,cinza));
+        layout.addView(texto("Você falou: "+frase,11,cinza));
+
+        layout.addView(texto("Descrição",12,cinza));
+        EditText descricao = campo("Descrição do gasto",InputType.TYPE_CLASS_TEXT);
+        String desc = frase.replaceAll("(?i)\\b(gastei|paguei|comprei|reais?|real|no|na|em|de|r\\$|zero|um|uma|dois|duas|tres|três|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|trezentos|mil)\\b"," ")
+            .replaceAll("[0-9.,]"," ").replaceAll("\\s+"," ").trim();
+        descricao.setText(desc.isEmpty() ? "Gasto em "+catSugerida : desc);
+        layout.addView(descricao);
+
+        layout.addView(texto("Valor (R$)",12,cinza));
+        EditText valor = campo("0,00",
+            InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        double detectado = extrairValorFalado(frase);
+        if(detectado>0) valor.setText(String.format(Locale.US,"%.2f",detectado));
+        layout.addView(valor);
+
+        layout.addView(texto("Categoria",12,cinza));
+        Spinner categoria = criarSpinner(categorias);
+        for(int i=0;i<categorias.length;i++)
+            if(categorias[i].equals(catSugerida)) { categoria.setSelection(i); break; }
+        layout.addView(categoria);
+
+        criarJanela("Lançamento por voz",
+            "Revise e confirme. O app só grava após sua autorização.",
+            layout,"CONFIRMAR E SALVAR",() -> {
+                try {
+                    double v=lerValor(valor.getText().toString());
+                    String nome=descricao.getText().toString().trim();
+                    if(v<=0 || nome.isEmpty()) throw new Exception();
+                    banco.salvar(nome,v,0,categoria.getSelectedItem().toString());
+                    atualizar();
+                    mensagem("Despesa registrada com sucesso!");
+                } catch(Exception erro) {
+                    mensagem("Confira a descrição e o valor.");
+                }
+            });
+    }
+
     void adicionar(boolean entrada) {
 
         LinearLayout layout = criarConteudo();
@@ -2053,6 +2182,21 @@ String responderAssistente(String pergunta) {
                 tinta.setColor(cores[i % cores.length]);
                 tinta.setStyle(Paint.Style.FILL);
                 canvas.drawArc(pizza,inicio,angulo,true,tinta);
+                if(angulo >= 18) {
+                    String pct = String.format(Locale.getDefault(),"%.0f%%",
+                        valores.get(i)/total*100.0);
+                    double meio = Math.toRadians(inicio+angulo/2.0);
+                    float rTexto = raio*0.64f;
+                    float px = centroX+(float)Math.cos(meio)*rTexto;
+                    float py = centroY+(float)Math.sin(meio)*rTexto;
+                    tinta.setColor(Color.WHITE);
+                    tinta.setTextSize(dp(11));
+                    tinta.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
+                    tinta.setTextAlign(Paint.Align.CENTER);
+                    canvas.drawText(pct,px,py+dp(4),tinta);
+                    tinta.setTextAlign(Paint.Align.LEFT);
+                    tinta.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
+                }
                 inicio += angulo;
             }
 
