@@ -1,16 +1,36 @@
-# meu-financeiro-drew
-Aplicativo financeiro pessoal - Meu Financeiro Drew
 # Meu Financeiro Drew
 
-Aplicativo financeiro pessoal.
+Aplicativo Android de controle financeiro pessoal, escrito em Java nativo.
 
-## Funções
-- Saldo atualizado
-- Entradas financeiras
-- Despesas diárias
-- Histórico de movimentações
-- Relatórios mensais
-- Armazenamento local
-- Interface preta e verde neon
+## O que já funciona
 
-Versão 1.0.0
+- Cadastro local no aparelho e acesso ao painel
+- Registro de receitas e despesas por categoria
+- Edição e exclusão de movimentações
+- Contas a pagar, com acompanhamento de vencimento e pagamento
+- Resumo mensal, gráficos e histórico recente
+- Exportação de receitas, despesas, contas e renda mensal configurada para CSV
+
+## Exportar seus dados
+
+No app, abra **Relatórios** e toque em **Exportar dados em CSV**. O seletor de arquivos do Android permite escolher onde salvar o arquivo. O CSV usa UTF-8, separador ponto e vírgula e valores no formato brasileiro.
+
+O arquivo contém registros de três tipos: `MOVIMENTAÇÃO`, `CONTA` e `CONFIGURAÇÃO`. Uma conta marcada como paga também gera uma movimentação de despesa; por isso, o CSV mantém os dois tipos de registro e os identifica separadamente.
+
+Como o arquivo pode conter informações financeiras pessoais, escolha com cuidado onde salvá-lo e com quem compartilhá-lo.
+
+## Armazenamento e contas
+
+Os lançamentos são guardados em um banco SQLite no aparelho. O cadastro e a senha também são locais; o código atual não autentica usuários pelo Firebase e não sincroniza dados entre aparelhos. As dependências Firebase presentes no Gradle ainda não representam uma integração ativa.
+
+O login local não deve ser tratado como uma conta comercial ou como proteção equivalente a um serviço de autenticação. Antes de oferecer o app comercialmente, será necessário definir autenticação real, isolamento dos dados por usuário, sincronização e recuperação segura, além de revisar privacidade, segurança, acessibilidade e suporte.
+
+## Gerar o APK
+
+O projeto usa Android Gradle Plugin e Java 17 no fluxo de CI. Para gerar uma versão de depuração em um ambiente com Android SDK e Gradle configurados:
+
+```sh
+gradle assembleDebug
+```
+
+O APK é gerado em `app/build/outputs/apk/debug/`.
