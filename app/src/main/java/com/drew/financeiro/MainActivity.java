@@ -120,6 +120,54 @@ public class MainActivity extends Activity {
         ).format(new Date());
     }
 
+    private Calendar calendarioDaData(String data) {
+        Calendar calendario = Calendar.getInstance();
+        try {
+            if(data != null && data.length() >= 10) {
+                Date valor = new SimpleDateFormat("yyyy-MM-dd",Locale.US)
+                    .parse(data.substring(0,10));
+                if(valor != null) calendario.setTime(valor);
+            }
+        } catch(Exception erro) { }
+        return calendario;
+    }
+
+    private String textoData(String data) {
+        if(data == null || data.length() < 10) return data == null ? "" : data;
+        return data.substring(8,10)+"/"+data.substring(5,7)+"/"+data.substring(0,4);
+    }
+
+    private void configurarCampoData(EditText campoData,String dataInicial) {
+        String valorInicial = dataInicial == null || dataInicial.length() < 10 ?
+            dataHoje() : dataInicial;
+        Calendar calendario = calendarioDaData(valorInicial);
+        campoData.setFocusable(false);
+        campoData.setText(textoData(valorInicial));
+        campoData.setTag(valorInicial);
+        campoData.setOnClickListener(v -> {
+            Calendar atual = calendarioDaData(String.valueOf(campoData.getTag()));
+            DatePickerDialog seletor = new DatePickerDialog(
+                MainActivity.this,
+                (view,ano,mes,dia) -> {
+                    Calendar escolhida = Calendar.getInstance();
+                    escolhida.set(Calendar.YEAR,ano);
+                    escolhida.set(Calendar.MONTH,mes);
+                    escolhida.set(Calendar.DAY_OF_MONTH,dia);
+                    String diaSql = new SimpleDateFormat("yyyy-MM-dd",Locale.US)
+                        .format(escolhida.getTime());
+                    String hora = new SimpleDateFormat("HH:mm:ss",Locale.US)
+                        .format(new Date());
+                    campoData.setTag(diaSql+" "+hora);
+                    campoData.setText(textoData(diaSql));
+                },
+                atual.get(Calendar.YEAR),
+                atual.get(Calendar.MONTH),
+                atual.get(Calendar.DAY_OF_MONTH)
+            );
+            seletor.show();
+        });
+    }
+
     @Override
     public void onCreate(Bundle estado) {
         super.onCreate(estado);
@@ -1436,6 +1484,11 @@ String responderAssistente(String pergunta) {
 
         layout.addView(valor);
 
+        layout.addView(texto("Data do lançamento",12,cinza));
+        EditText dataMovimentacao = campo("Hoje",InputType.TYPE_NULL);
+        configurarCampoData(dataMovimentacao,dataHoje());
+        layout.addView(dataMovimentacao);
+
         Spinner categoria = null;
 
         if(!entrada) {
@@ -1467,7 +1520,8 @@ String responderAssistente(String pergunta) {
                     String cat = entrada ? "Entrada":
                         seletor.getSelectedItem().toString();
 
-                    banco.salvar(nome,v,entrada ? 1:0,cat);
+                    banco.salvar(nome,v,entrada ? 1:0,cat,
+                        String.valueOf(dataMovimentacao.getTag()));
 
                     atualizar();
 
@@ -1507,6 +1561,11 @@ String responderAssistente(String pergunta) {
 
         layout.addView(valor);
 
+        layout.addView(texto("Data do imprevisto",12,cinza));
+        EditText dataImprevisto = campo("Hoje",InputType.TYPE_NULL);
+        configurarCampoData(dataImprevisto,dataHoje());
+        layout.addView(dataImprevisto);
+
         criarJanela(
             "Novo imprevisto",
             "Esse valor também será incluído nas despesas.",
@@ -1524,7 +1583,8 @@ String responderAssistente(String pergunta) {
                         throw new Exception();
                     }
 
-                    banco.salvar(nome,quantia,0,"Imprevistos");
+                    banco.salvar(nome,quantia,0,"Imprevistos",
+                        String.valueOf(dataImprevisto.getTag()));
 
                     atualizar();
 
@@ -2091,7 +2151,7 @@ String responderAssistente(String pergunta) {
         SQLiteDatabase db = banco.getReadableDatabase();
 
         Cursor h = db.rawQuery(
-            "SELECT id,descricao,valor,tipo,categoria " +
+            "SELECT id,descricao,valor,tipo,categoria,data " +
             "FROM movimentacoes ORDER BY id DESC LIMIT 10",
             null
         );
@@ -2117,6 +2177,7 @@ String responderAssistente(String pergunta) {
             double valor = h.getDouble(2);
             int tipo = h.getInt(3);
             String categoria = h.getString(4);
+            String data = h.getString(5);
 
             LinearLayout item = criarCard();
             item.setPadding(dp(12),dp(8),dp(12),dp(8));
@@ -2161,6 +2222,7 @@ String responderAssistente(String pergunta) {
             item.addView(texto(
                 categoria == null ? "":categoria,11,cinza
             ));
+            item.addView(texto(textoData(data),10,cinza));
 
             Button editar = botaoVisual("Editar");
             editar.setTextSize(10);
@@ -2171,7 +2233,7 @@ String responderAssistente(String pergunta) {
             editarP.gravity = Gravity.RIGHT;
             item.addView(editar,editarP);
             editar.setOnClickListener(v ->
-                editarMovimentacao(id,nome,valor,tipo,categoria)
+                editarMovimentacao(id,nome,valor,tipo,categoria,data)
             );
 
             Button excluir = botaoVisual("Excluir");
@@ -2194,7 +2256,7 @@ String responderAssistente(String pergunta) {
     }
 
     void editarMovimentacao(int id,String descricaoAtual,double valorAtual,
-        int tipo,String categoriaAtual) {
+        int tipo,String categoriaAtual,String dataAtual) {
         LinearLayout layout = criarConteudo();
         layout.addView(texto("Descrição",12,cinza));
         EditText descricao = campo("Descrição do lançamento",InputType.TYPE_CLASS_TEXT);
@@ -2206,6 +2268,11 @@ String responderAssistente(String pergunta) {
             InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         valor.setText(String.format(Locale.US,"%.2f",valorAtual));
         layout.addView(valor);
+
+        layout.addView(texto("Data do lançamento",12,cinza));
+        EditText dataMovimentacao = campo("Data",InputType.TYPE_NULL);
+        configurarCampoData(dataMovimentacao,dataAtual);
+        layout.addView(dataMovimentacao);
 
         Spinner categoria = null;
         if(tipo == 0) {
@@ -2229,7 +2296,8 @@ String responderAssistente(String pergunta) {
                     double quantia = lerValor(valor.getText().toString());
                     if(nome.isEmpty() || quantia <= 0) throw new Exception();
                     String cat = tipo == 1 ? "Entrada" : seletor.getSelectedItem().toString();
-                    banco.atualizarMovimentacao(id,nome,quantia,cat);
+                    banco.atualizarMovimentacao(id,nome,quantia,cat,
+                        String.valueOf(dataMovimentacao.getTag()));
                     atualizar();
                     mensagem("Movimentação atualizada.");
                 } catch(Exception erro) {
@@ -2551,24 +2619,32 @@ String responderAssistente(String pergunta) {
         void salvar(
             String descricao,double valor,int tipo,String categoria
         ) {
+            salvar(descricao,valor,tipo,categoria,dataHoje());
+        }
+
+        void salvar(
+            String descricao,double valor,int tipo,String categoria,String data
+        ) {
             ContentValues dados = new ContentValues();
 
             dados.put("descricao",descricao);
             dados.put("valor",valor);
             dados.put("tipo",tipo);
             dados.put("categoria",categoria);
-            dados.put("data",dataHoje());
+            dados.put("data",data);
 
             getWritableDatabase().insert(
                 "movimentacoes",null,dados
             );
         }
 
-        void atualizarMovimentacao(int id,String descricao,double valor,String categoria) {
+        void atualizarMovimentacao(int id,String descricao,double valor,
+            String categoria,String data) {
             ContentValues dados = new ContentValues();
             dados.put("descricao",descricao);
             dados.put("valor",valor);
             dados.put("categoria",categoria);
+            dados.put("data",data);
             getWritableDatabase().update(
                 "movimentacoes",dados,"id=?",
                 new String[]{String.valueOf(id)}
