@@ -415,6 +415,25 @@ public class MainActivity extends Activity {
 
         espaco(15);
 
+        painel.addView(texto("GASTOS POR CATEGORIA",18,branco));
+        painel.addView(texto(
+            "Distribuição das despesas deste mês",12,cinza
+        ));
+
+        LinearLayout graficoCard = criarCard();
+        graficoCard.setPadding(dp(10),dp(12),dp(10),dp(12));
+        painel.addView(graficoCard);
+
+        graficoCategorias = new GraficoCategorias();
+        graficoCategorias.setLayoutParams(
+            new LinearLayout.LayoutParams(-1,dp(245))
+        );
+        graficoCard.addView(graficoCategorias);
+
+        espaco(18);
+
+        espaco(15);
+
         LinearLayout imprevistoCard = criarCard();
         ancoraPlanejamento = imprevistoCard;
         imprevistoCard.setPadding(dp(15),dp(14),dp(15),dp(14));
@@ -432,23 +451,6 @@ public class MainActivity extends Activity {
         verImp.setOnClickListener(v -> verImprevistos());
 
         espaco(20);
-
-        painel.addView(texto("GASTOS POR CATEGORIA",18,branco));
-        painel.addView(texto(
-            "Distribuição das despesas deste mês",12,cinza
-        ));
-
-        LinearLayout graficoCard = criarCard();
-        graficoCard.setPadding(dp(10),dp(12),dp(10),dp(12));
-        painel.addView(graficoCard);
-
-        graficoCategorias = new GraficoCategorias();
-        graficoCategorias.setLayoutParams(
-            new LinearLayout.LayoutParams(-1,dp(245))
-        );
-        graficoCard.addView(graficoCategorias);
-
-        espaco(18);
 
         painel.addView(texto("EVOLUÇÃO FINANCEIRA",18,branco));
         painel.addView(texto(
