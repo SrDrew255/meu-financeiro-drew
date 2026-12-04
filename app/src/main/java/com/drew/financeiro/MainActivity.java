@@ -2064,9 +2064,14 @@ String responderAssistente(String pergunta) {
         Spinner categoria = null;
         if(tipo == 0) {
             layout.addView(texto("Categoria",12,cinza));
-            categoria = criarSpinner(categorias);
+            String[] opcoesCategoria = categorias;
+            if(!java.util.Arrays.asList(categorias).contains(categoriaAtual)) {
+                opcoesCategoria = java.util.Arrays.copyOf(categorias,categorias.length+1);
+                opcoesCategoria[opcoesCategoria.length-1] = categoriaAtual;
+            }
+            categoria = criarSpinner(opcoesCategoria);
             layout.addView(categoria);
-            int indice = java.util.Arrays.asList(categorias).indexOf(categoriaAtual);
+            int indice = java.util.Arrays.asList(opcoesCategoria).indexOf(categoriaAtual);
             if(indice >= 0) categoria.setSelection(indice);
         }
         final Spinner seletor = categoria;
