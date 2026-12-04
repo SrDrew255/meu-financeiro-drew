@@ -11,13 +11,13 @@ Aplicativo Android de controle financeiro pessoal, escrito em Java nativo.
 - Contas a pagar, com seleção do vencimento por calendário e acompanhamento de pagamento
 - Navegação por mês no resumo, nos gráficos, no assistente e nos históricos de movimentações e imprevistos
 - Limites mensais por categoria, com indicação visual quando o gasto se aproxima ou ultrapassa o limite
-- Exportação de receitas, despesas, contas e renda mensal configurada para CSV
+- Exportação de receitas, despesas, contas, renda mensal e limites de categoria para CSV
 
 ## Exportar seus dados
 
 No app, abra **Relatórios** e toque em **Exportar dados em CSV**. O seletor de arquivos do Android permite escolher onde salvar o arquivo. O CSV usa UTF-8, separador ponto e vírgula e valores no formato brasileiro.
 
-O arquivo contém registros de três tipos: `MOVIMENTAÇÃO`, `CONTA` e `CONFIGURAÇÃO`. Uma conta marcada como paga também gera uma movimentação de despesa; por isso, o CSV mantém os dois tipos de registro e os identifica separadamente.
+O arquivo contém registros de três tipos: `MOVIMENTAÇÃO`, `CONTA` e `CONFIGURAÇÃO`; as configurações incluem renda mensal e limites de categoria. Uma conta marcada como paga também gera uma movimentação de despesa; por isso, o CSV mantém os dois tipos de registro e os identifica separadamente.
 
 Como o arquivo pode conter informações financeiras pessoais, escolha com cuidado onde salvá-lo e com quem compartilhá-lo.
 
