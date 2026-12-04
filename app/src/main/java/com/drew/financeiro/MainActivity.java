@@ -623,7 +623,7 @@ public class MainActivity extends Activity {
 
         painel.addView(texto("MOVIMENTAÇÕES",18,branco));
         painel.addView(texto(
-            "Últimos lançamentos da sua conta",12,cinza
+            "Últimos lançamentos de "+mesNome,12,cinza
         ));
 
         historicoLista = new LinearLayout(this);
@@ -2152,8 +2152,9 @@ String responderAssistente(String pergunta) {
 
         Cursor h = db.rawQuery(
             "SELECT id,descricao,valor,tipo,categoria,data " +
-            "FROM movimentacoes ORDER BY id DESC LIMIT 10",
-            null
+            "FROM movimentacoes WHERE data LIKE ? " +
+            "ORDER BY data DESC,id DESC LIMIT 10",
+            new String[]{mesAtual+"%"}
         );
 
         historicoLista.removeAllViews();
@@ -2164,7 +2165,7 @@ String responderAssistente(String pergunta) {
             vazio.setPadding(dp(12),dp(12),dp(12),dp(12));
 
             vazio.addView(texto(
-                "Nenhuma movimentação registrada.",14,cinza
+                "Nenhuma movimentação registrada em "+mesNome+".",14,cinza
             ));
 
             historicoLista.addView(vazio);
