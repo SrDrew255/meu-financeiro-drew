@@ -7,8 +7,8 @@ Aplicativo Android de controle financeiro pessoal, escrito em Java nativo.
 - Cadastro local no aparelho e acesso ao painel
 - Registro de receitas e despesas por categoria
 - Edição e exclusão de movimentações
-- Contas a pagar, com acompanhamento de vencimento e pagamento
-- Resumo mensal, gráficos e histórico recente
+- Contas a pagar, com seleção do vencimento por calendário e acompanhamento de pagamento
+- Navegação por mês no resumo, nos gráficos, no assistente e no histórico de imprevistos
 - Exportação de receitas, despesas, contas e renda mensal configurada para CSV
 
 ## Exportar seus dados
