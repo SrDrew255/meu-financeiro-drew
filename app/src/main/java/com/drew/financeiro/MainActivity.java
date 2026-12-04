@@ -31,17 +31,17 @@ import java.util.Calendar;
 
 public class MainActivity extends Activity {
 
-    // Identidade visual DREW inspirada em interfaces financeiras minimalistas.
-    int fundo = Color.rgb(255,247,249);
+    // Identidade visual DREW: tons naturais, suaves e de alto conforto visual.
+    int fundo = Color.rgb(248,247,243);
     int card = Color.rgb(255,255,255);
-    int card2 = Color.rgb(251,235,241);
-    int verde = Color.rgb(194,91,127);
-    int vermelho = Color.rgb(190,91,112);
-    int branco = Color.rgb(42,29,35);
-    int cinza = Color.rgb(137,111,121);
-    int azul = Color.rgb(111,157,174);
-    int roxo = Color.rgb(166,119,153);
-    int laranja = Color.rgb(205,151,104);
+    int card2 = Color.rgb(239,242,237);
+    int verde = Color.rgb(91,119,103);
+    int vermelho = Color.rgb(176,112,103);
+    int branco = Color.rgb(38,47,42);
+    int cinza = Color.rgb(112,122,115);
+    int azul = Color.rgb(112,139,151);
+    int roxo = Color.rgb(139,124,148);
+    int laranja = Color.rgb(173,143,99);
 
     LinearLayout painel, historicoLista, listaCategorias;
     TextView totalDespesasTexto, entradasTexto,
@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
             dp(28),dp(28),dp(28),dp(28),
             0,0,0,0
         });
-        f.setStroke(dp(1),Color.rgb(241,218,227));
+        f.setStroke(dp(1),Color.rgb(228,232,224));
         return f;
     }
 
@@ -185,8 +185,8 @@ public class MainActivity extends Activity {
 
         LinearLayout marca = new LinearLayout(this);
         marca.setGravity(Gravity.CENTER);
-        marca.setBackground(formaBorda(Color.rgb(250,229,237),
-            Color.rgb(239,207,220),16));
+        marca.setBackground(formaBorda(Color.rgb(232,239,232),
+            Color.rgb(218,227,216),16));
         cabecalho.addView(marca,new LinearLayout.LayoutParams(dp(48),dp(48)));
 
         TextView icone = texto("DW",18,verde);
@@ -219,43 +219,43 @@ public class MainActivity extends Activity {
         LinearLayout saldoPrincipal = criarCard();
         ancoraInicio = saldoPrincipal;
         saldoPrincipal.setBackground(
-            formaBorda(Color.rgb(250,231,238),Color.rgb(241,211,224),25)
+            formaBorda(Color.rgb(233,240,233),Color.rgb(218,228,218),25)
         );
         saldoPrincipal.setPadding(
             dp(20),dp(16),dp(20),dp(18)
         );
         painel.addView(saldoPrincipal);
 
-        saldoPrincipal.addView(texto("DISPONÍVEL PARA GASTAR",12,Color.rgb(157,104,123)));
+        saldoPrincipal.addView(texto("DISPONÍVEL PARA GASTAR",12,Color.rgb(91,112,99)));
         disponivelTopoTexto = texto("R$ 0,00",32,branco);
         disponivelTopoTexto.setPadding(dp(4),dp(2),dp(4),dp(9));
         saldoPrincipal.addView(disponivelTopoTexto);
 
         View linhaSaldo = new View(this);
-        linhaSaldo.setBackgroundColor(Color.rgb(237,205,218));
+        linhaSaldo.setBackgroundColor(Color.rgb(218,228,218));
         LinearLayout.LayoutParams linhaSaldoP =
             new LinearLayout.LayoutParams(-1,dp(1));
         linhaSaldoP.setMargins(0,dp(5),0,dp(9));
         saldoPrincipal.addView(linhaSaldo,linhaSaldoP);
 
-        saldoPrincipal.addView(texto("RENDA MENSAL",11,Color.rgb(151,112,128)));
+        saldoPrincipal.addView(texto("RENDA MENSAL",11,Color.rgb(105,121,109)));
         rendaTopoTexto = texto("R$ 0,00",18,branco);
         saldoPrincipal.addView(rendaTopoTexto);
 
         ultimaRetiradaTexto = texto(
-            "Última despesa: nenhuma neste mês",11,Color.rgb(151,112,128)
+            "Última despesa: nenhuma neste mês",11,Color.rgb(105,121,109)
         );
         saldoPrincipal.addView(ultimaRetiradaTexto);
 
         Button editarSalarioTopo = botaoVisual("EDITAR RENDA");
-        editarSalarioTopo.setBackground(forma(Color.rgb(246,220,230),14));
-        editarSalarioTopo.setTextColor(Color.rgb(169,75,111));
+        editarSalarioTopo.setBackground(forma(Color.rgb(220,231,220),14));
+        editarSalarioTopo.setTextColor(Color.rgb(75,104,86));
         saldoPrincipal.addView(editarSalarioTopo);
         editarSalarioTopo.setOnClickListener(v -> editarRendaMensal());
 
         saldoPrincipal.addView(texto(
             mesNome.toUpperCase(new Locale("pt","BR")),
-            10,Color.rgb(151,112,128)
+            10,Color.rgb(105,121,109)
         ));
 
         espaco(18);
@@ -271,7 +271,7 @@ public class MainActivity extends Activity {
 
         LinearLayout receitaCard = criarCard();
         receitaCard.setBackground(formaBorda(
-            Color.rgb(251,235,241),Color.rgb(239,207,220),20
+            Color.rgb(239,242,237),Color.rgb(218,227,216),20
         ));
         receitaCard.setPadding(dp(14),dp(14),dp(10),dp(14));
 
@@ -286,7 +286,7 @@ public class MainActivity extends Activity {
 
         LinearLayout despesaCard = criarCard();
         despesaCard.setBackground(formaBorda(
-            Color.rgb(255,240,244),Color.rgb(246,216,227),20
+            Color.rgb(247,239,236),Color.rgb(235,222,216),20
         ));
         despesaCard.setPadding(dp(14),dp(14),dp(10),dp(14));
 
@@ -343,7 +343,7 @@ public class MainActivity extends Activity {
         assistenteCard.setOrientation(LinearLayout.VERTICAL);
         assistenteCard.setPadding(dp(15),dp(14),dp(15),dp(14));
         assistenteCard.setBackground(
-            formaBorda(Color.rgb(251,235,241),Color.rgb(239,207,220),20)
+            formaBorda(Color.rgb(239,242,237),Color.rgb(218,227,216),20)
         );
         painel.addView(assistenteCard);
 
@@ -469,7 +469,7 @@ public class MainActivity extends Activity {
 
         LinearLayout pendenteCard = criarCard();
         pendenteCard.setBackground(formaBorda(
-            Color.rgb(241,246,249),Color.rgb(220,233,239),18
+            Color.rgb(239,242,242),Color.rgb(220,229,228),18
         ));
         pendenteCard.setPadding(dp(12),dp(12),dp(12),dp(12));
 
@@ -484,7 +484,7 @@ public class MainActivity extends Activity {
 
         LinearLayout pagaCard = criarCard();
         pagaCard.setBackground(formaBorda(
-            Color.rgb(251,235,241),Color.rgb(239,207,220),18
+            Color.rgb(239,242,237),Color.rgb(218,227,216),18
         ));
         pagaCard.setPadding(dp(12),dp(12),dp(12),dp(12));
 
@@ -541,7 +541,7 @@ public class MainActivity extends Activity {
         navegacao.setOrientation(LinearLayout.HORIZONTAL);
         navegacao.setGravity(Gravity.CENTER);
         navegacao.setPadding(dp(8),dp(8),dp(8),dp(8));
-        navegacao.setBackground(formaBorda(card,Color.rgb(241,218,227),18));
+        navegacao.setBackground(formaBorda(card,Color.rgb(228,232,224),18));
         navegacao.setElevation(dp(8));
         raiz.addView(navegacao,new LinearLayout.LayoutParams(-1,dp(68)));
 
@@ -628,7 +628,7 @@ public class MainActivity extends Activity {
 
             TextView posicao = texto(String.valueOf(i+1),10,verde);
             posicao.setGravity(Gravity.CENTER);
-            posicao.setBackground(forma(Color.rgb(250,229,237),18));
+            posicao.setBackground(forma(Color.rgb(232,239,232),18));
             LinearLayout.LayoutParams posicaoP =
                 new LinearLayout.LayoutParams(dp(26),dp(26));
             posicaoP.setMargins(0,0,dp(8),0);
@@ -716,7 +716,7 @@ void abrirAssistente() {
         11,verde
     );
     status.setPadding(dp(10),dp(7),dp(10),dp(7));
-    status.setBackground(forma(Color.rgb(250,229,237),18));
+    status.setBackground(forma(Color.rgb(232,239,232),18));
     tela.addView(status);
 
     View separadorTopo = new View(this);
@@ -744,7 +744,7 @@ void abrirAssistente() {
     );
 
     boasVindas.setPadding(dp(14),dp(14),dp(14),dp(14));
-    boasVindas.setBackground(formaBorda(card,Color.rgb(241,218,227),18));
+    boasVindas.setBackground(formaBorda(card,Color.rgb(228,232,224),18));
     mensagens.addView(boasVindas);
 
     View separadorBoasVindas = new View(this);
@@ -769,7 +769,7 @@ void abrirAssistente() {
     entrada.addView(enviar);
 
     entrada.setPadding(dp(6),dp(6),dp(6),dp(6));
-    entrada.setBackground(formaBorda(card,Color.rgb(241,218,227),18));
+    entrada.setBackground(formaBorda(card,Color.rgb(228,232,224),18));
     tela.addView(entrada);
 
     Dialog janela = new Dialog(this);
@@ -796,7 +796,7 @@ void abrirAssistente() {
 
         TextView usuario = texto("Você: " + pergunta,14,branco);
         usuario.setPadding(dp(12),dp(10),dp(12),dp(10));
-        usuario.setBackground(forma(Color.rgb(250,229,237),16));
+        usuario.setBackground(forma(Color.rgb(232,239,232),16));
         LinearLayout.LayoutParams usuarioP =
             new LinearLayout.LayoutParams(-1,-2);
         usuarioP.setMargins(dp(24),dp(3),0,dp(5));
@@ -808,7 +808,7 @@ void abrirAssistente() {
             "DREW: " + resposta,14,verde
         );
         assistente.setPadding(dp(12),dp(10),dp(12),dp(10));
-        assistente.setBackground(formaBorda(card,Color.rgb(241,218,227),16));
+        assistente.setBackground(formaBorda(card,Color.rgb(228,232,224),16));
         LinearLayout.LayoutParams assistenteP =
             new LinearLayout.LayoutParams(-1,-2);
         assistenteP.setMargins(0,dp(3),dp(24),dp(5));
@@ -953,10 +953,10 @@ String responderAssistente(String pergunta) {
         item.setGravity(Gravity.CENTER);
         item.setPadding(dp(5),dp(10),dp(5),dp(10));
         item.setBackground(forma(
-            cor == verde ? Color.rgb(250,229,237):
-            cor == azul ? Color.rgb(230,242,246):
-            cor == roxo ? Color.rgb(245,235,243):
-            Color.rgb(250,240,228),18));
+            cor == verde ? Color.rgb(232,239,232):
+            cor == azul ? Color.rgb(231,238,238):
+            cor == roxo ? Color.rgb(239,237,239):
+            Color.rgb(244,239,228),18));
 
         LinearLayout.LayoutParams p =
             new LinearLayout.LayoutParams(0,dp(96),1);
@@ -977,13 +977,14 @@ String responderAssistente(String pergunta) {
     LinearLayout criarCard() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(formaBorda(card,Color.rgb(241,218,227),22));
+        c.setBackground(formaBorda(card,Color.rgb(228,232,224),22));
         c.setElevation(dp(1));
         return c;
     }
 
     TextView texto(String valor,int tamanho,int cor) {
         TextView t = new TextView(this);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         t.setText(valor);
         t.setTextSize(tamanho);
         t.setTextColor(cor);
@@ -1033,7 +1034,7 @@ String responderAssistente(String pergunta) {
         raiz.addView(centro);
 
         View alca = new View(this);
-        alca.setBackground(forma(Color.rgb(174,139,154),10));
+        alca.setBackground(forma(Color.rgb(125,139,128),10));
         centro.addView(alca,new LinearLayout.LayoutParams(
             dp(48),dp(5)
         ));
@@ -1161,7 +1162,7 @@ String responderAssistente(String pergunta) {
         e.setInputType(tipo);
         e.setPadding(dp(15),dp(12),dp(15),dp(12));
         e.setBackground(formaBorda(card2,
-            Color.rgb(92,76,86),15));
+            Color.rgb(213,220,213),15));
 
         LinearLayout.LayoutParams p =
             new LinearLayout.LayoutParams(-1,dp(57));
@@ -1183,7 +1184,7 @@ String responderAssistente(String pergunta) {
         );
         s.setAdapter(adapter);
         s.setBackground(formaBorda(card2,
-            Color.rgb(92,76,86),15));
+            Color.rgb(213,220,213),15));
         s.setPadding(dp(12),dp(5),dp(12),dp(5));
         return s;
     }
@@ -1893,8 +1894,8 @@ String responderAssistente(String pergunta) {
             );
             sinal.setGravity(Gravity.CENTER);
             sinal.setBackground(forma(
-                tipo == 1 ? Color.rgb(250,229,237):
-                    Color.rgb(255,233,239),18
+                tipo == 1 ? Color.rgb(232,239,232):
+                    Color.rgb(247,239,236),18
             ));
             LinearLayout.LayoutParams sinalP =
                 new LinearLayout.LayoutParams(dp(36),dp(36));
@@ -1921,7 +1922,7 @@ String responderAssistente(String pergunta) {
             excluir.setTextColor(vermelho);
             excluir.setMinHeight(dp(34));
             excluir.setPadding(dp(10),0,dp(10),0);
-            excluir.setBackground(forma(Color.rgb(255,233,239),12));
+            excluir.setBackground(forma(Color.rgb(247,239,236),12));
             LinearLayout.LayoutParams excluirP =
                 new LinearLayout.LayoutParams(-2,dp(36));
             excluirP.gravity = Gravity.RIGHT;
