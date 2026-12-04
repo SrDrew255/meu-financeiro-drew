@@ -3,6 +3,9 @@ name: Gerar APK Android
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - 'redesign/**'
   push:
     branches:
       - main
