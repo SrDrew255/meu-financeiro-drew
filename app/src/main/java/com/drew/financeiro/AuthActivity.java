@@ -26,11 +26,11 @@ import java.util.Arrays;
 
 public class AuthActivity extends Activity {
 
-    private final int fundo = Color.rgb(246,248,245);
+    private final int fundo = Color.rgb(247,246,242);
     private final int card = Color.rgb(255,255,255);
-    private final int verde = Color.rgb(28,105,72);
-    private final int branco = Color.rgb(28,42,34);
-    private final int cinza = Color.rgb(112,128,118);
+    private final int verde = Color.rgb(105,128,112);
+    private final int branco = Color.rgb(48,49,46);
+    private final int cinza = Color.rgb(125,125,118);
 
     private EditText emailCampo;
     private EditText senhaCampo;
@@ -74,6 +74,7 @@ public class AuthActivity extends Activity {
 
     private TextView texto(String valor, int tamanho, int cor) {
         TextView t = new TextView(this);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         t.setText(valor);
         t.setTextSize(tamanho);
         t.setTextColor(cor);
@@ -225,7 +226,7 @@ public class AuthActivity extends Activity {
         e.setInputType(tipo);
         e.setPadding(14,10,14,10);
         e.setBackground(forma(
-            Color.rgb(242,247,243),12
+            Color.rgb(240,239,234),12
         ));
         return e;
     }
