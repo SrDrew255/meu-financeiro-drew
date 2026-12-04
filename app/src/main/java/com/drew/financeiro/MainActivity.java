@@ -21,6 +21,7 @@ import android.content.ContentValues;
 import android.content.SharedPreferences;
 import android.content.Intent;
 import android.net.Uri;
+import android.app.DatePickerDialog;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -66,6 +67,8 @@ public class MainActivity extends Activity {
     SharedPreferences preferencias;
 
     String mesAtual, mesNome;
+    Calendar mesSelecionado;
+    TextView mesSelecionadoTexto, mesTopoTexto;
 
     String[] categorias = {
         "Cartão de crédito", "Mercado", "Água", "Luz",
@@ -113,7 +116,7 @@ public class MainActivity extends Activity {
     String dataHoje() {
         return new SimpleDateFormat(
             "yyyy-MM-dd HH:mm:ss",
-            Locale.getDefault()
+            Locale.US
         ).format(new Date());
     }
 
@@ -143,15 +146,8 @@ public class MainActivity extends Activity {
             "financeiro_config",MODE_PRIVATE
         );
 
-        Calendar calendario = Calendar.getInstance();
-
-        mesAtual = new SimpleDateFormat(
-            "yyyy-MM",Locale.getDefault()
-        ).format(calendario.getTime());
-
-        mesNome = new SimpleDateFormat(
-            "MMMM yyyy",new Locale("pt","BR")
-        ).format(calendario.getTime());
+        mesSelecionado = Calendar.getInstance();
+        atualizarChavesMes();
 
         banco = new Banco();
 
@@ -180,6 +176,25 @@ public class MainActivity extends Activity {
         } catch(Exception erro) {
             mensagem("Não foi possível exportar os dados.");
         }
+    }
+
+    private void atualizarChavesMes() {
+        mesAtual = new SimpleDateFormat("yyyy-MM",Locale.US)
+            .format(mesSelecionado.getTime());
+        mesNome = new SimpleDateFormat("MMMM yyyy",new Locale("pt","BR"))
+            .format(mesSelecionado.getTime());
+    }
+
+    private void alterarMesSelecionado(int deslocamento) {
+        mesSelecionado.add(Calendar.MONTH,deslocamento);
+        atualizarChavesMes();
+        if(mesSelecionadoTexto != null) {
+            mesSelecionadoTexto.setText(mesNome);
+        }
+        if(mesTopoTexto != null) {
+            mesTopoTexto.setText(mesNome.toUpperCase(new Locale("pt","BR")));
+        }
+        atualizar();
     }
 
     // ==========================================
@@ -239,7 +254,29 @@ public class MainActivity extends Activity {
         painel.addView(texto("SEU DINHEIRO, SOB CONTROLE",11,verde));
         painel.addView(texto("Visão geral",23,branco));
 
-        espaco(12);
+        LinearLayout seletorMes = new LinearLayout(this);
+        seletorMes.setGravity(Gravity.CENTER_VERTICAL);
+        seletorMes.setBackground(formaBorda(card,Color.rgb(226,235,228),16));
+        LinearLayout.LayoutParams seletorMesP =
+            new LinearLayout.LayoutParams(-1,-2);
+        seletorMesP.setMargins(0,dp(12),0,dp(12));
+        painel.addView(seletorMes,seletorMesP);
+
+        TextView mesAnterior = texto("‹",28,verde);
+        mesAnterior.setGravity(Gravity.CENTER);
+        seletorMes.addView(mesAnterior,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        mesAnterior.setOnClickListener(v -> alterarMesSelecionado(-1));
+
+        mesSelecionadoTexto = texto(mesNome,15,branco);
+        mesSelecionadoTexto.setGravity(Gravity.CENTER);
+        seletorMes.addView(mesSelecionadoTexto,new LinearLayout.LayoutParams(0,dp(48),1));
+
+        TextView mesProximo = texto("›",28,verde);
+        mesProximo.setGravity(Gravity.CENTER);
+        seletorMes.addView(mesProximo,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        mesProximo.setOnClickListener(v -> alterarMesSelecionado(1));
+
+        espaco(4);
 
         LinearLayout saldoPrincipal = criarCard();
         ancoraInicio = saldoPrincipal;
@@ -268,7 +305,7 @@ public class MainActivity extends Activity {
         saldoPrincipal.addView(rendaTopoTexto);
 
         ultimaRetiradaTexto = texto(
-            "Última despesa: nenhuma neste mês",11,Color.rgb(205,220,210)
+            "Última despesa: nenhuma em "+mesNome,11,Color.rgb(205,220,210)
         );
         saldoPrincipal.addView(ultimaRetiradaTexto);
 
@@ -278,15 +315,16 @@ public class MainActivity extends Activity {
         saldoPrincipal.addView(editarSalarioTopo);
         editarSalarioTopo.setOnClickListener(v -> editarRendaMensal());
 
-        saldoPrincipal.addView(texto(
+        mesTopoTexto = texto(
             mesNome.toUpperCase(new Locale("pt","BR")),
             10,Color.rgb(190,210,196)
-        ));
+        );
+        saldoPrincipal.addView(mesTopoTexto);
 
         espaco(18);
         painel.addView(texto("ENTRADAS E SAÍDAS",15,branco));
         painel.addView(texto(
-            "Veja o movimento do seu dinheiro neste mês",12,cinza
+            "Veja os lançamentos do período selecionado",12,cinza
         ));
         espaco(6);
 
@@ -350,7 +388,7 @@ public class MainActivity extends Activity {
 
         painel.addView(texto("CATEGORIAS DE GASTOS",17,branco));
         painel.addView(texto(
-            "Veja para onde seu dinheiro está indo neste mês",12,cinza
+            "Veja para onde seu dinheiro está indo em "+mesNome,12,cinza
         ));
 
         LinearLayout envelopesCard = criarCard();
@@ -450,7 +488,7 @@ public class MainActivity extends Activity {
 
         painel.addView(texto("GASTOS POR CATEGORIA",18,branco));
         painel.addView(texto(
-            "Distribuição das despesas deste mês",12,cinza
+            "Distribuição das despesas de "+mesNome,12,cinza
         ));
 
         LinearLayout graficoCard = criarCard();
@@ -761,7 +799,7 @@ void abrirAssistente() {
         "Olá! Sou o Assistente DREW. 👋\n\n" +
         "Posso ajudar você a entender suas finanças.\n\n" +
         "Experimente perguntar:\n" +
-        "• Quanto gastei este mês?\n" +
+        "• Quanto gastei no período selecionado?\n" +
         "• Quanto sobrou do meu salário?\n" +
         "• Qual foi meu maior gasto?\n" +
         "• Como posso economizar?",
@@ -891,7 +929,7 @@ String responderAssistente(String pergunta) {
         q.contains("despesas") ||
         q.contains("gasto")) {
 
-        return "Neste mês, suas despesas somam " +
+        return "No período de "+mesNome+", suas despesas somam " +
             dinheiro(despesas) + ".";
     }
 
@@ -910,7 +948,7 @@ String responderAssistente(String pergunta) {
         q.contains("entrada") ||
         q.contains("entrou")) {
 
-        return "Suas receitas registradas neste mês somam " +
+        return "Suas receitas registradas em "+mesNome+" somam " +
             dinheiro(receitas) + ".";
     }
 
@@ -941,7 +979,7 @@ String responderAssistente(String pergunta) {
                 ", totalizando " +
                 dinheiro(categoria.getDouble(1)) + ".";
         } else {
-            resposta = "Ainda não encontrei despesas registradas neste mês.";
+            resposta = "Ainda não encontrei despesas registradas em "+mesNome+".";
         }
 
         categoria.close();
@@ -1460,7 +1498,7 @@ String responderAssistente(String pergunta) {
 
         if(lista.getChildCount() == 0) {
             lista.addView(texto(
-                "Nenhum imprevisto registrado neste mês.",
+                "Nenhum imprevisto registrado em "+mesNome,
                 14,cinza
             ));
         }
@@ -1473,7 +1511,7 @@ String responderAssistente(String pergunta) {
 
         criarJanela(
             "Histórico de imprevistos",
-            "Registros do mês atual.",
+            "Registros de "+mesNome+".",
             lista,
             null,null
         );
@@ -1537,10 +1575,23 @@ String responderAssistente(String pergunta) {
         layout.addView(texto("Data de vencimento",12,cinza));
 
         EditText vencimento = campo(
-            "DD/MM/AAAA",
-            InputType.TYPE_CLASS_DATETIME
+            "Escolha uma data",
+            InputType.TYPE_NULL
         );
-
+        vencimento.setFocusable(false);
+        vencimento.setOnClickListener(v -> {
+            Calendar hoje = Calendar.getInstance();
+            DatePickerDialog seletorData = new DatePickerDialog(
+                MainActivity.this,
+                (view,ano,mes,dia) -> vencimento.setText(
+                    String.format(Locale.US,"%02d/%02d/%04d",dia,mes+1,ano)
+                ),
+                hoje.get(Calendar.YEAR),
+                hoje.get(Calendar.MONTH),
+                hoje.get(Calendar.DAY_OF_MONTH)
+            );
+            seletorData.show();
+        });
         layout.addView(vencimento);
 
         layout.addView(texto("Categoria",12,cinza));
@@ -1707,7 +1758,7 @@ String responderAssistente(String pergunta) {
 
         criarJanela(
             "Relatórios financeiros",
-            "Visão geral das movimentações do mês.",
+            "Visão geral das movimentações de "+mesNome+".",
             l,
             null,null
         );
@@ -1851,7 +1902,7 @@ String responderAssistente(String pergunta) {
 
         } else {
             ultimaRetiradaTexto.setText(
-                "Última despesa: nenhuma neste mês"
+                "Última despesa: nenhuma em "+mesNome
             );
         }
 
@@ -2237,7 +2288,7 @@ String responderAssistente(String pergunta) {
 
             SQLiteDatabase db = banco.getReadableDatabase();
 
-            Calendar cal = Calendar.getInstance();
+            Calendar cal = (Calendar)mesSelecionado.clone();
             cal.set(Calendar.DAY_OF_MONTH,1);
 
             ArrayList<String> meses = new ArrayList<>();
@@ -2245,7 +2296,7 @@ String responderAssistente(String pergunta) {
             ArrayList<Double> despesas = new ArrayList<>();
 
             SimpleDateFormat formatoMes =
-                new SimpleDateFormat("yyyy-MM",Locale.getDefault());
+                new SimpleDateFormat("yyyy-MM",Locale.US);
 
             SimpleDateFormat nomeMes =
                 new SimpleDateFormat("MMM",new Locale("pt","BR"));
